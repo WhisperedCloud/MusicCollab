@@ -4,6 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -39,7 +40,7 @@ model ProjectMember {
   userId    String
   role      String   @default("viewer")
 
-  project   Project  @relation(fields: [projectId], references: [id])
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id])
 
   @@unique([projectId, userId])
@@ -51,10 +52,21 @@ model Track {
   url       String
   volume    Float    @default(0.8)
   isMuted   Boolean  @default(false)
+  offset    Float    @default(0)
+  duration  Float?
+  trimStart Float    @default(0)
+  trimEnd   Float?
+  reverb     Float    @default(0)
+  delay      Float    @default(0)
+  compressor Float    @default(0)
+  distortion Float    @default(0)
+  eqHigh     Float    @default(0)
+  eqMid      Float    @default(0)
+  eqLow      Float    @default(0)
   color     String
   projectId String
   
-  project   Project  @relation(fields: [projectId], references: [id])
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
 model Comment {
@@ -65,6 +77,6 @@ model Comment {
   text      String
   resolved  Boolean  @default(false)
 
-  project   Project  @relation(fields: [projectId], references: [id])
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id])
 }

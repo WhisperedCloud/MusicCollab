@@ -43,6 +43,21 @@ io.on('connection', (socket) => {
     socket.to(data.projectId).emit('track_updated', data);
   });
 
+  socket.on('play_state_change', (data) => {
+    // Synchronize play/pause actions universally!
+    socket.to(data.projectId).emit('play_state_sync', data);
+  });
+
+  socket.on('send_chat', (data) => {
+    // Broadcast chat messages to others in the project
+    socket.to(data.projectId).emit('chat_message', data.message);
+  });
+
+  socket.on('comment_mutation', (data) => {
+    // Sync timeline comments
+    socket.to(data.projectId).emit('comment_updated', data);
+  });
+
   socket.on('disconnect', () => {
     console.log('Client disconnected:', socket.id);
   });

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/AuthContext";
 import { Music } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { MagicRingsBackground } from "@/components/MagicRingsBackground";
 
 export default function LoginPage() {
   const [isSignUP, setIsSignUp] = useState(false);
@@ -41,35 +43,50 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute top-1/4 -left-32 w-96 h-96 bg-primary/20 rounded-full blur-3xl -z-10" />
-      <div className="absolute bottom-1/4 right-0 w-80 h-80 bg-secondary/10 rounded-full blur-3xl -z-10" />
+    <div className="flex-1 flex items-center justify-center p-4 relative min-h-screen">
+      <MagicRingsBackground />
       
-      <div className="glass-card w-full max-w-md p-8 relative">
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: "spring", damping: 20, stiffness: 100 }}
+        className="glass-card w-full max-w-md p-8 relative z-10"
+      >
         <div className="flex justify-center mb-8">
-          <div className="p-4 bg-primary/20 rounded-full text-primary shadow-[0_0_30px_rgba(139,92,246,0.3)]">
+          <motion.div 
+            animate={{ rotate: 360 }}
+            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+            className="p-4 bg-primary/20 rounded-full text-primary shadow-[0_0_30px_rgba(139,92,246,0.5)] border border-primary/30"
+          >
             <Music size={32} />
-          </div>
+          </motion.div>
         </div>
         
-        <h2 className="text-3xl font-bold text-center mb-6">
+        <h2 className="text-3xl font-bold text-center mb-6 text-glow">
           {isSignUP ? "Create Account" : "Access Studio"}
         </h2>
 
-        {error && (
-          <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg mb-4 text-sm">
-            {error}
-          </div>
-        )}
+        <AnimatePresence mode="wait">
+          {error && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg mb-4 text-sm font-medium"
+            >
+              {error}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        <form onSubmit={handleAuth} className="space-y-4">
+        <form onSubmit={handleAuth} className="space-y-5">
           <div>
             <label className="block text-sm font-medium mb-1 text-foreground/80">Email</label>
             <input 
               type="email" 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-surface border border-border rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all text-foreground"
+              className="w-full bg-black/40 border border-border rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/60 focus:border-primary/60 transition-all text-foreground backdrop-blur-sm"
               required
             />
           </div>
@@ -79,17 +96,19 @@ export default function LoginPage() {
               type="password" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-surface border border-border rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all text-foreground"
+              className="w-full bg-black/40 border border-border rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/60 focus:border-primary/60 transition-all text-foreground backdrop-blur-sm"
               required
             />
           </div>
           
-          <button 
+          <motion.button 
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             type="submit"
-            className="w-full py-3 bg-primary text-white hover:bg-primary-hover rounded-lg font-semibold transition-all shadow-lg hover:shadow-primary/30"
+            className="w-full py-3.5 bg-primary text-white hover:bg-primary-hover rounded-lg font-bold transition-all shadow-[0_0_20px_rgba(139,92,246,0.4)] mt-4"
           >
             {isSignUP ? "Sign Up" : "Sign In"}
-          </button>
+          </motion.button>
         </form>
 
         <p className="mt-8 text-center text-sm text-foreground/70">
@@ -97,12 +116,12 @@ export default function LoginPage() {
           <button 
             type="button"
             onClick={() => { setIsSignUp(!isSignUP); setError(""); }}
-            className="text-primary hover:underline font-semibold"
+            className="text-primary hover:text-primary-hover hover:underline font-bold transition-colors"
           >
             {isSignUP ? "Sign In" : "Sign Up"}
           </button>
         </p>
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -28,8 +28,11 @@ build/
 /server/.env
 *.pem
 
-# Audio Uploads
-/server/uploads/
+# Audio Uploads — ignore all uploaded content but preserve folder structure
+/uploads/*
+!/uploads/.gitkeep
+/server/uploads/*
+!/server/uploads/.gitkeep
 
 # Debug Logs
 npm-debug.log*
