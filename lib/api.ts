@@ -17,3 +17,16 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
   }
   return response;
 }
+
+// Like apiFetch, but sends and returns JSON (or FormData) and throws the server's error message.
+export async function apiJson<T = unknown>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const isForm = body instanceof FormData;
+  const response = await apiFetch(path, {
+    method,
+    headers: body && !isForm ? { "Content-Type": "application/json" } : undefined,
+    body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(data?.error || `Something went wrong (${response.status})`);
+  return data;
+}

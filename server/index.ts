@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import authRoutes from './routes/auth';
 import projectRoutes from './routes/projects';
 import uploadRoutes from './routes/uploads';
+import communityRoutes from './routes/community';
 import path from 'path';
 import { canAccessProject, verifyToken } from './middleware/auth';
 
@@ -29,6 +30,10 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/tracks', uploadRoutes);
+app.use('/api/community', communityRoutes);
+
+// Lets routes send live events (see the private messages in routes/community.ts)
+app.set('io', io);
 
 // Socket.io Real-Time Synchronization Engine
 io.use((socket, next) => {
@@ -47,6 +52,9 @@ io.on('connection', (socket) => {
   };
 
   console.log('Client connected via WebSocket:', socket.id);
+
+  // Private room for this user's own notifications
+  socket.join(`user:${socket.data.user.id}`);
 
   socket.on('join_project', async (projectId: unknown) => {
     try {

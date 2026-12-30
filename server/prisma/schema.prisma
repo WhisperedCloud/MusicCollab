@@ -12,10 +12,12 @@ model User {
   email     String   @unique
   password  String
   createdAt DateTime @default(now())
+  plan      Plan     @default(FREE)
   
   projectsOwned Project[]       @relation("Owner")
   memberships   ProjectMember[]
   comments      Comment[]
+  profile       Profile?
 }
 
 model Project {
@@ -32,6 +34,7 @@ model Project {
   members       ProjectMember[]
   tracks        Track[]
   comments      Comment[]
+  collabPosts   CollabPost[]
 }
 
 model ProjectMember {
@@ -79,4 +82,183 @@ model Comment {
 
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id])
+}
+
+// Community. These models link to Profile, not User, so account emails stay out of them.
+model Profile {
+  userId      String   @id
+  displayName String
+  bio         String   @default("")
+  instruments String[]
+  genres      String[]
+  createdAt   DateTime @default(now())
+
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posts            CollabPost[]
+  joinRequests     JoinRequest[]
+  songs            Song[]
+  likes            SongLike[]
+  songComments     SongComment[]
+  following        Follow[]      @relation("Follower")
+  followers        Follow[]      @relation("Following")
+  blocking         Block[]       @relation("Blocker")
+  blockedBy        Block[]       @relation("Blocked")
+  messagesSent     Message[]     @relation("Sender")
+  messagesReceived Message[]     @relation("Recipient")
+  samples          ProfileSample[]
+  notifications    Notification[] @relation("NotificationRecipient")
+  notificationsBy  Notification[] @relation("NotificationActor")
+}
+
+model CollabPost {
+  id          String   @id @default(uuid())
+  authorId    String
+  projectId   String
+  title       String
+  description String   @default("")
+  roles       String[]
+  genres      String[]
+  isOpen      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  author   Profile       @relation(fields: [authorId], references: [userId], onDelete: Cascade)
+  project  Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requests JoinRequest[]
+
+  @@index([createdAt])
+}
+
+model JoinRequest {
+  id        String   @id @default(uuid())
+  postId    String
+  userId    String
+  message   String   @default("")
+  status    String   @default("pending") // pending, accepted or declined
+  createdAt DateTime @default(now())
+
+  post CollabPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user Profile    @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([postId, userId])
+}
+
+model Song {
+  id          String   @id @default(uuid())
+  authorId    String
+  title       String
+  description String   @default("")
+  genre       String?
+  url         String
+  createdAt   DateTime @default(now())
+
+  author   Profile       @relation(fields: [authorId], references: [userId], onDelete: Cascade)
+  likes    SongLike[]
+  comments SongComment[]
+
+  @@index([createdAt])
+}
+
+model SongLike {
+  songId String
+  userId String
+
+  song Song    @relation(fields: [songId], references: [id], onDelete: Cascade)
+  user Profile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([songId, userId])
+}
+
+model SongComment {
+  id        String   @id @default(uuid())
+  songId    String
+  userId    String
+  text      String
+  createdAt DateTime @default(now())
+
+  song Song    @relation(fields: [songId], references: [id], onDelete: Cascade)
+  user Profile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([songId, createdAt])
+}
+
+model Follow {
+  followerId  String
+  followingId String
+
+  follower  Profile @relation("Follower", fields: [followerId], references: [userId], onDelete: Cascade)
+  following Profile @relation("Following", fields: [followingId], references: [userId], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+}
+
+model Block {
+  blockerId String
+  blockedId String
+
+  blocker Profile @relation("Blocker", fields: [blockerId], references: [userId], onDelete: Cascade)
+  blocked Profile @relation("Blocked", fields: [blockedId], references: [userId], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+}
+
+model Message {
+  id          String    @id @default(uuid())
+  senderId    String
+  recipientId String
+  text        String
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+
+  sender    Profile @relation("Sender", fields: [senderId], references: [userId], onDelete: Cascade)
+  recipient Profile @relation("Recipient", fields: [recipientId], references: [userId], onDelete: Cascade)
+
+  @@index([senderId, recipientId, createdAt])
+  @@index([recipientId, readAt])
+}
+
+// Payments are not connected yet, so nothing changes a user's plan
+enum Plan {
+  FREE
+  PRO
+}
+
+// A short audio clip a person shows on their profile
+model ProfileSample {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  fileUrl   String
+  createdAt DateTime @default(now())
+
+  user Profile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+enum NotificationType {
+  JOIN_REQUEST
+  REQUEST_ACCEPTED
+  REQUEST_DECLINED
+  SONG_LIKE
+  SONG_COMMENT
+  FOLLOW
+}
+
+// userId is the person told, actorId the person who did it. The post, song and project
+// IDs are plain values, so a notification outlives the thing it points to.
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  actorId   String
+  type      NotificationType
+  postId    String?
+  songId    String?
+  projectId String?
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user  Profile @relation("NotificationRecipient", fields: [userId], references: [userId], onDelete: Cascade)
+  actor Profile @relation("NotificationActor", fields: [actorId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

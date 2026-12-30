@@ -19,7 +19,7 @@ router.post('/register', async (req, res) => {
     });
 
     const token = signToken(user);
-    res.json({ token, user: { id: user.id, email: user.email } });
+    res.json({ token, user: { id: user.id, email: user.email, plan: user.plan } });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -37,7 +37,7 @@ router.post('/login', async (req, res) => {
     if (!valid) return res.status(400).json({ error: 'Invalid credentials' });
 
     const token = signToken(user);
-    res.json({ token, user: { id: user.id, email: user.email } });
+    res.json({ token, user: { id: user.id, email: user.email, plan: user.plan } });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

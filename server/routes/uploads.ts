@@ -20,6 +20,10 @@ router.param('id', async (req, res, next, id) => {
   }
 });
 
+// Track colours from the studio's design
+const COLORS = ['#d9512d', '#b98415', '#3f8fc4', '#3f9a6b', '#cf5c7c', '#9b7f4e'];
+const randomColor = () => COLORS[Math.floor(Math.random() * COLORS.length)];
+
 // Ensure uploads directory exists
 const uploadDir = path.join(__dirname, '../../uploads');
 if (!fs.existsSync(uploadDir)) {
@@ -56,7 +60,7 @@ router.post('/upload', upload.single('file'), async (req, res) => {
         name: name || req.file.originalname,
         url: trackUrl,
         projectId,
-        color: `#${Math.floor(Math.random()*16777215).toString(16)}`
+        color: randomColor()
       }
     });
 
@@ -120,7 +124,7 @@ router.post('/', async (req, res) => {
         trimStart: trimStart || 0,
         trimEnd: trimEnd,
         volume: volume || 0.8,
-        color: color || `#${Math.floor(Math.random()*16777215).toString(16)}`,
+        color: color || randomColor(),
         reverb: reverb || 0,
         delay: delay || 0,
         compressor: compressor || 0,
