@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Plus, Music, Play, Pencil, Trash2, X, AlertOctagon, LogOut, Settings } from "lucide-react";
 import { useAuth } from "@/lib/context/AuthContext";
+import { apiFetch } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { MagicRingsBackground } from "@/components/MagicRingsBackground";
@@ -29,7 +30,6 @@ export default function Dashboard() {
   const [aiAlert, setAiAlert] = useState<{ isOpen: boolean, message: string, title?: string, isError?: boolean }>({ isOpen: false, message: "", title: "", isError: false });
 
   const router = useRouter();
-  const API_URL = "http://localhost:4000/api";
 
   useEffect(() => {
     if (user) {
@@ -39,7 +39,8 @@ export default function Dashboard() {
 
   const fetchProjects = async () => {
     try {
-      const response = await fetch(`${API_URL}/projects?userId=${user?.id}`);
+      const response = await apiFetch("/projects");
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
       const data = await response.json();
       setProjects(data);
     } catch (error) {
@@ -53,16 +54,16 @@ export default function Dashboard() {
     if (!user) return;
     setIsCreating(true);
     try {
-      const response = await fetch(`${API_URL}/projects`, {
+      const response = await apiFetch("/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: "Untitled Project",
-          ownerId: user.id,
           bpm: 120,
           timeSignature: "4/4"
         }),
       });
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
       const newProject = await response.json();
       router.push(`/studio/${newProject.id}`);
     } catch (error) {
@@ -82,7 +83,7 @@ export default function Dashboard() {
     setRenameModal({ isOpen: false, id: null, title: "" });
 
     try {
-      const res = await fetch(`${API_URL}/projects/${targetId}`, {
+      const res = await apiFetch(`/projects/${targetId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: finalTitle })
@@ -103,7 +104,7 @@ export default function Dashboard() {
     setDeleteModal({ isOpen: false, id: null });
 
     try {
-      const res = await fetch(`${API_URL}/projects/${targetId}`, { method: 'DELETE' });
+      const res = await apiFetch(`/projects/${targetId}`, { method: 'DELETE' });
       if (res.ok) {
         setProjects(prev => prev.filter(p => p.id !== targetId));
       } else {
@@ -230,16 +231,18 @@ export default function Dashboard() {
                       >
                         <Pencil size={18} />
                       </button>
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDeleteModal({ isOpen: true, id: project.id });
-                        }}
-                        className="text-red-400/60 hover:text-red-400 transition-colors p-2 hover:bg-red-500/20 rounded-lg"
-                        title="Delete"
-                      >
-                        <Trash2 size={18} />
-                      </button>
+                      {project.ownerId === user?.id && (
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteModal({ isOpen: true, id: project.id });
+                          }}
+                          className="text-red-400/60 hover:text-red-400 transition-colors p-2 hover:bg-red-500/20 rounded-lg"
+                          title="Delete"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </motion.div>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/AuthContext";
+import { API_URL } from "@/lib/api";
 import { Music } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MagicRingsBackground } from "@/components/MagicRingsBackground";
@@ -14,7 +15,6 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const router = useRouter();
   const { login } = useAuth();
-  const API_URL = "http://localhost:4000/api";
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();

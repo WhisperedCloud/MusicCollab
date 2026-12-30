@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/AuthContext";
+import { apiFetch, getToken, SERVER_URL as SOCKET_URL } from "@/lib/api";
 import { Play, Pause, SkipBack, Upload, Volume2, Mic, Settings, Trash2, LogOut, Scissors, Sliders, X, AlertOctagon, Send, Download, Share2, Loader2 } from "lucide-react";
 import { io, Socket } from "socket.io-client";
 import { motion, AnimatePresence } from "framer-motion";
@@ -89,8 +90,6 @@ export default function StudioPage() {
   const socketRef = useRef<Socket | null>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   
-  const API_URL = "http://localhost:4000/api";
-  const SOCKET_URL = "http://localhost:4000";
   const PIXELS_PER_SECOND = 20; // Zoomed out for better overview
   
   const initWebAudioForTrack = (track: Track, audio: HTMLAudioElement) => {
@@ -303,7 +302,7 @@ export default function StudioPage() {
   useEffect(() => {
     const fetchProjectAndTracks = async () => {
       try {
-        const res = await fetch(`${API_URL}/projects/${id}`);
+        const res = await apiFetch(`/projects/${id}`);
         if (!res.ok) throw new Error("Not found");
         const data = await res.json();
         setProject(data);
@@ -314,7 +313,7 @@ export default function StudioPage() {
     };
     fetchProjectAndTracks();
 
-    socketRef.current = io(SOCKET_URL);
+    socketRef.current = io(SOCKET_URL, { auth: { token: getToken() } });
     socketRef.current.emit("join_project", id);
 
     socketRef.current.on("track_updated", (mutation: any) => {
@@ -578,14 +577,14 @@ export default function StudioPage() {
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
-    setAiAlert({ isOpen: true, message: "Project collaboration link copied to clipboard!" });
+    setAiAlert({ isOpen: true, message: "Project link copied! Only collaborators you have invited can open it." });
   };
 
   const handleInvite = async () => {
     if (!colsModal.email) return;
     setColsModal(prev => ({ ...prev, loading: true }));
     try {
-      const res = await fetch(`${API_URL}/projects/${id}/invite`, {
+      const res = await apiFetch(`/projects/${id}/invite`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: colsModal.email })
@@ -689,7 +688,7 @@ export default function StudioPage() {
       formData.append("name", trackName);
       formData.append("offset", globalTime.toString());
 
-      const res = await fetch(`${API_URL}/tracks/upload`, { method: "POST", body: formData });
+      const res = await apiFetch(`/tracks/upload`, { method: "POST", body: formData });
       const newTrack = await res.json();
       
       newTrack.offset = globalTime;
@@ -705,7 +704,7 @@ export default function StudioPage() {
 
   const updateTrackBackend = async (trackId: string, updates: any) => {
     try {
-      await fetch(`${API_URL}/tracks/${trackId}`, {
+      await apiFetch(`/tracks/${trackId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates)
@@ -745,7 +744,7 @@ export default function StudioPage() {
 
     // 2. Create new track (the second half)
     try {
-      const res = await fetch(`${API_URL}/tracks`, {
+      const res = await apiFetch(`/tracks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -770,11 +769,10 @@ export default function StudioPage() {
   const handleAddComment = async () => {
     if (!commentText.trim()) return;
     try {
-      const res = await fetch(`${API_URL}/projects/${id}/comments`, {
+      const res = await apiFetch(`/projects/${id}/comments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          userId: user?.id,
           text: commentText,
           timestamp: commentInput.timestamp
         })
@@ -792,7 +790,7 @@ export default function StudioPage() {
   const executeDelete = async () => {
     if (!deleteModal.trackId) return;
     try {
-      await fetch(`${API_URL}/tracks/${deleteModal.trackId}`, { method: 'DELETE' });
+      await apiFetch(`/tracks/${deleteModal.trackId}`, { method: 'DELETE' });
       setTracks(prev => prev.filter(t => t.id !== deleteModal.trackId));
       socketRef.current?.emit("track_mutation", { projectId: id, type: "DELETE_TRACK", trackId: deleteModal.trackId });
       setDeleteModal({ isOpen: false, trackId: null });

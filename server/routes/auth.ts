@@ -1,10 +1,9 @@
 import express from 'express';
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import { prisma } from '../prisma/client';
+import { signToken } from '../middleware/auth';
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-music-collab-key';
 
 router.post('/register', async (req, res) => {
   try {
@@ -19,7 +18,7 @@ router.post('/register', async (req, res) => {
       data: { email, password: hashedPassword }
     });
 
-    const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET);
+    const token = signToken(user);
     res.json({ token, user: { id: user.id, email: user.email } });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -37,7 +36,7 @@ router.post('/login', async (req, res) => {
     const valid = await bcrypt.compare(password, user.password);
     if (!valid) return res.status(400).json({ error: 'Invalid credentials' });
 
-    const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET);
+    const token = signToken(user);
     res.json({ token, user: { id: user.id, email: user.email } });
   } catch (error: any) {
     res.status(500).json({ error: error.message });

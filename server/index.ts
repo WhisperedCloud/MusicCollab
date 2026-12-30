@@ -7,6 +7,7 @@ import authRoutes from './routes/auth';
 import projectRoutes from './routes/projects';
 import uploadRoutes from './routes/uploads';
 import path from 'path';
+import { canAccessProject, verifyToken } from './middleware/auth';
 
 dotenv.config();
 
@@ -30,32 +31,51 @@ app.use('/api/projects', projectRoutes);
 app.use('/api/tracks', uploadRoutes);
 
 // Socket.io Real-Time Synchronization Engine
+io.use((socket, next) => {
+  const user = verifyToken(socket.handshake.auth?.token);
+  if (!user) return next(new Error('Please sign in'));
+  socket.data.user = user;
+  next();
+});
+
 io.on('connection', (socket) => {
+  // Relay to a project's other members, only if this socket was allowed to join it
+  const relay = (projectId: unknown, event: string, payload: unknown) => {
+    if (typeof projectId === 'string' && socket.rooms.has(projectId)) {
+      socket.to(projectId).emit(event, payload);
+    }
+  };
+
   console.log('Client connected via WebSocket:', socket.id);
 
-  socket.on('join_project', (projectId: string) => {
-    socket.join(projectId);
-    console.log(`Socket ${socket.id} joined project room: ${projectId}`);
+  socket.on('join_project', async (projectId: unknown) => {
+    try {
+      if (typeof projectId !== 'string' || !await canAccessProject(projectId, socket.data.user.id)) return;
+      await socket.join(projectId);
+      console.log(`Socket ${socket.id} joined project room: ${projectId}`);
+    } catch (error) {
+      console.error('Failed to join project room:', error);
+    }
   });
 
   socket.on('track_mutation', (data) => {
     // Broadcast track modifications (volume scaling, mute toggling, dragging)
-    socket.to(data.projectId).emit('track_updated', data);
+    relay(data?.projectId, 'track_updated', data);
   });
 
   socket.on('play_state_change', (data) => {
     // Synchronize play/pause actions universally!
-    socket.to(data.projectId).emit('play_state_sync', data);
+    relay(data?.projectId, 'play_state_sync', data);
   });
 
   socket.on('send_chat', (data) => {
     // Broadcast chat messages to others in the project
-    socket.to(data.projectId).emit('chat_message', data.message);
+    relay(data?.projectId, 'chat_message', data?.message);
   });
 
   socket.on('comment_mutation', (data) => {
     // Sync timeline comments
-    socket.to(data.projectId).emit('comment_updated', data);
+    relay(data?.projectId, 'comment_updated', data);
   });
 
   socket.on('disconnect', () => {

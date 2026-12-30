@@ -3,8 +3,22 @@ import multer from 'multer';
 import path from 'path';
 import { prisma } from '../prisma/client';
 import fs from 'fs';
+import { canAccessProject, currentUser, requireAuth } from '../middleware/auth';
 
 const router = express.Router();
+
+router.use(requireAuth);
+
+// Every /:id route needs access to the project the track belongs to
+router.param('id', async (req, res, next, id) => {
+  try {
+    const track = await prisma.track.findUnique({ where: { id }, select: { projectId: true } });
+    if (track && await canAccessProject(track.projectId, currentUser(res).id)) return next();
+    res.status(404).json({ error: 'Not found' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to check track access' });
+  }
+});
 
 // Ensure uploads directory exists
 const uploadDir = path.join(__dirname, '../../uploads');
@@ -27,6 +41,12 @@ router.post('/upload', upload.single('file'), async (req, res) => {
   try {
     const { projectId, name } = req.body;
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+
+    // projectId is only readable once the file has been received, so clean up if access is denied
+    if (!await canAccessProject(projectId, currentUser(res).id)) {
+      await fs.promises.unlink(req.file.path);
+      return res.status(404).json({ error: 'Project not found' });
+    }
 
     const trackUrl = `/uploads/${req.file.filename}`;
     
@@ -82,6 +102,15 @@ router.put('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   try {
     const { projectId, name, url, offset, trimStart, trimEnd, volume, color, reverb, delay, compressor, distortion, eqHigh, eqMid, eqLow } = req.body;
+    if (!await canAccessProject(projectId, currentUser(res).id)) {
+      return res.status(404).json({ error: 'Project not found' });
+    }
+
+    // Only reuse audio already in this project. Deleting a track deletes its file,
+    // so an arbitrary url here could be used to remove other files from the server.
+    const source = typeof url === 'string' && await prisma.track.findFirst({ where: { url, projectId } });
+    if (!source) return res.status(400).json({ error: 'Audio file not found in this project' });
+
     const track = await prisma.track.create({
       data: {
         name,

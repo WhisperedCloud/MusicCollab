@@ -1,17 +1,33 @@
 import express from 'express';
 import { prisma } from '../prisma/client';
+import { canAccessProject, currentUser, requireAuth } from '../middleware/auth';
 
 const router = express.Router();
 
-// Get all projects for a user
+// Only these user fields may leave the server (never the password hash)
+const publicUser = { select: { id: true, email: true } };
+
+router.use(requireAuth);
+
+// Every /:id route needs access to that project. 404 avoids revealing which IDs exist.
+router.param('id', async (req, res, next, id) => {
+  try {
+    if (await canAccessProject(id, currentUser(res).id)) return next();
+    res.status(404).json({ error: 'Not found' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to check project access' });
+  }
+});
+
+// Get all projects for the signed-in user
 router.get('/', async (req, res) => {
   try {
-    const { userId } = req.query;
+    const userId = currentUser(res).id;
     const projects = await prisma.project.findMany({
       where: {
         OR: [
-          { ownerId: String(userId) },
-          { members: { some: { userId: String(userId) } } }
+          { ownerId: userId },
+          { members: { some: { userId: userId } } }
         ]
       },
       include: { owner: { select: { email: true } } }
@@ -25,7 +41,8 @@ router.get('/', async (req, res) => {
 // Create a new project
 router.post('/', async (req, res) => {
   try {
-    const { title, ownerId, bpm, timeSignature } = req.body;
+    const { title, bpm, timeSignature } = req.body;
+    const ownerId = currentUser(res).id;
     const project = await prisma.project.create({
       data: {
         title,
@@ -51,10 +68,10 @@ router.get('/:id', async (req, res) => {
       include: { 
         tracks: true,
         comments: {
-          include: { user: true }
+          include: { user: publicUser }
         },
         members: {
-          include: { user: { select: { id: true, email: true } } }
+          include: { user: publicUser }
         }
       }
     });
@@ -82,7 +99,8 @@ router.put('/:id', async (req, res) => {
 // Create a comment
 router.post('/:id/comments', async (req, res) => {
   try {
-    const { userId, text, timestamp } = req.body;
+    const { text, timestamp } = req.body;
+    const userId = currentUser(res).id;
     const comment = await prisma.comment.create({
       data: {
         projectId: req.params.id,
@@ -90,7 +108,7 @@ router.post('/:id/comments', async (req, res) => {
         text,
         timestamp,
       },
-      include: { user: true }
+      include: { user: publicUser }
     });
     res.json(comment);
   } catch (error) {
@@ -129,12 +147,13 @@ router.post('/:id/invite', async (req, res) => {
   }
 });
 
-// Delete a project
+// Delete a project (owner only)
 router.delete('/:id', async (req, res) => {
   try {
-    await prisma.project.delete({
-      where: { id: req.params.id }
+    const { count } = await prisma.project.deleteMany({
+      where: { id: req.params.id, ownerId: currentUser(res).id }
     });
+    if (count === 0) return res.status(403).json({ error: 'Only the owner can delete this project' });
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete project' });
