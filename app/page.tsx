@@ -4,8 +4,33 @@ import PublicNav, { PublicFooter } from "@/components/PublicNav";
 import { TrackSheet } from "@/components/TrackSheet";
 
 // Every line on this page comes from PROJECT.md. There are no clients yet, so there are no quotes, logos or numbers.
-const COMMUNITY = ["Profiles with up to three audio samples", "Search by name, skill and genre", "Posts that say what a song needs", "Requests you accept or decline", "A feed of published songs", "Private messages", "Notifications"];
-const STUDIO = ["Record with a click, a count-in and a tuner", "Move, trim, split and duplicate clips on a bar grid", "A mixer channel for every track: tone, compressor, reverb, echo, fades", "Undo, redo and loop", "Reduce noise and remove vocals", "Live changes, saved chat and timed comments", "Download the mix or publish it"];
+// The two halves of the product, written like the lines of a track sheet: a name, then what it does
+const HALVES: { id: string; side: string; title: string; lead: string; rows: [string, string][]; href: string; link: string }[] = [
+  {
+    id: "community", side: "Side A", title: "Find the people", lead: "A community of musicians, each with a profile you can listen to.",
+    rows: [
+      ["Profile", "Your skills, your genres and up to three audio samples"],
+      ["Search", "Find musicians by name, skill and genre"],
+      ["Post", "Say what your song needs: a singer, a drummer, a mix"],
+      ["Requests", "Musicians ask to join. You accept or decline"],
+      ["Songs", "A feed of what members have published"],
+      ["Messages", "Private messages, and a notice when something happens"],
+    ],
+    href: "/join", link: "Create your profile",
+  },
+  {
+    id: "studio", side: "Side B", title: "Finish the song", lead: "A studio in your browser, shared by everyone in the song.",
+    rows: [
+      ["Record", "With a click, a count-in and a tuner"],
+      ["Edit", "Move, trim, split and duplicate clips on a bar grid, with undo"],
+      ["Mix", "A channel for every track: tone, compressor, reverb, echo, fades"],
+      ["Clean up", "Reduce noise, and remove vocals with a trained model"],
+      ["Together", "Live changes, saved chat and comments on the timeline"],
+      ["Finish", "Download the mix, or publish it to the community"],
+    ],
+    href: "/tools", link: "See every tool and try the mixer",
+  },
+];
 const PROMISES = [
   ["Your project is members only", "Only people you accept can open or change it."],
   ["Free to start", "Start songs, join songs and publish on the Free plan."],
@@ -21,15 +46,6 @@ const QUESTIONS = [
   ["What can I record with?", "Your microphone, or upload audio you recorded elsewhere."],
   ["Is it a real studio or a simple recorder?", "It has a mixer channel for every track, editing with undo, a click and a tuner. It works with recorded audio; it has no virtual instruments yet."],
 ];
-
-function List({ label, items }: { label: string; items: string[] }) {
-  return (
-    <div>
-      <h3 className="mono text-muted pb-3 border-b border-ink">{label}</h3>
-      <ul>{items.map((item) => <li key={item} className="py-3 border-b border-rule">{item}</li>)}</ul>
-    </div>
-  );
-}
 
 export default function HomePage() {
   return (
@@ -70,12 +86,31 @@ export default function HomePage() {
         </section>
 
         <section id="included" className="rule-top">
-          <div className="page section grid12 gap-y-12">
-            <h2 className="t-h2 col-span-4 md:col-span-12 lg:col-span-4">A community to find people. A studio to finish with them.</h2>
-            <div className="col-span-4 md:col-span-6 lg:col-span-4 lg:col-start-6"><List label="Community" items={COMMUNITY} /></div>
-            <div className="col-span-4 md:col-span-6 lg:col-span-3">
-              <List label="Studio" items={STUDIO} />
-              <p className="mt-5"><Link href="/tools" className="link">See every tool and try the mixer</Link></p>
+          <div className="page section">
+            <div className="grid12 gap-y-4 items-end">
+              <h2 className="t-h2 col-span-4 md:col-span-8 lg:col-span-7">A community to find people. A studio to finish with them.</h2>
+              <p className="text-muted col-span-4 md:col-span-12 lg:col-span-4 lg:col-start-9">Two halves of one job. Everything on both sheets is in the product today.</p>
+            </div>
+            <div className="grid12 gap-y-8 mt-10 md:mt-14">
+              {HALVES.map((half) => (
+                <section key={half.id} aria-labelledby={`half-${half.id}`} className="sheet col-span-4 md:col-span-12 lg:col-span-6 flex flex-col">
+                  <div className="flex items-baseline justify-between gap-4 px-5 md:px-7 py-4 border-b border-ink">
+                    <h3 id={`half-${half.id}`} className="t-h3">{half.title}</h3>
+                    <p className="mono text-muted shrink-0">{half.side}</p>
+                  </div>
+                  <p className="px-5 md:px-7 py-4 text-muted border-b border-rule">{half.lead}</p>
+                  <dl>
+                    {half.rows.map(([name, does], i) => (
+                      <div key={name} className="grid grid-cols-[1.75rem_1fr] sm:grid-cols-[1.75rem_6.5rem_1fr] gap-x-3 gap-y-0.5 items-baseline px-5 md:px-7 py-3.5 border-b border-rule">
+                        <span aria-hidden className="mono num text-muted">{String(i + 1).padStart(2, "0")}</span>
+                        <dt className="font-medium">{name}</dt>
+                        <dd className="text-muted max-sm:col-start-2">{does}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-auto px-5 md:px-7 py-5"><Link href={half.href} className="link">{half.link}</Link></p>
+                </section>
+              ))}
             </div>
           </div>
         </section>
