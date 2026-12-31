@@ -17,20 +17,26 @@ if (!JWT_SECRET) {
 export const signToken = (user: AuthUser) =>
   jwt.sign({ id: user.id, email: user.email }, JWT_SECRET);
 
-export const verifyToken = (token: unknown): AuthUser | null => {
+// A login is good when its signature is right, its account still exists,
+// and it was made after the password was last reset.
+export const verifyToken = async (token: unknown): Promise<AuthUser | null> => {
   if (typeof token !== 'string') return null;
   try {
     const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (typeof payload === 'string' || typeof payload.id !== 'string') return null;
+    const account = await prisma.user.findUnique({ where: { id: payload.id }, select: { passwordChangedAt: true } });
+    if (!account) return null;
+    // Token times are whole seconds, so the reset time is rounded down to match
+    if (account.passwordChangedAt && (payload.iat ?? 0) < Math.floor(account.passwordChangedAt.getTime() / 1000)) return null;
     return { id: payload.id, email: payload.email };
   } catch {
     return null;
   }
 };
 
-export const requireAuth = (req: Request, res: Response, next: NextFunction) => {
+export const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
   const [scheme, token] = (req.headers.authorization || '').split(' ');
-  const user = scheme === 'Bearer' ? verifyToken(token) : null;
+  const user = scheme === 'Bearer' ? await verifyToken(token) : null;
   if (!user) return res.status(401).json({ error: 'Please sign in' });
   res.locals.user = user;
   next();

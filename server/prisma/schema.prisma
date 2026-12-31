@@ -13,11 +13,27 @@ model User {
   password  String
   createdAt DateTime @default(now())
   plan      Plan     @default(FREE)
-  
+  // Logins made before this moment stop working: set when the password is reset
+  passwordChangedAt DateTime?
+
+  passwordResets PasswordReset[]
   projectsOwned Project[]       @relation("Owner")
   memberships   ProjectMember[]
   comments      Comment[]
   profile       Profile?
+}
+
+// A link to set a new password. Only a hash of its secret is kept, it works once, and it runs out after an hour.
+model PasswordReset {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model Project {

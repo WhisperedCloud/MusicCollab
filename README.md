@@ -48,3 +48,13 @@ For checking the product by hand on your own computer.
 2. Put `NEXT_PUBLIC_DEMO=1` in `.env.local` and build again. The sign-in page then lists the three accounts with a button for each.
 
 Password for all three: `demo-song-1`. Do not run the script or set the flag on a live site.
+
+## Password reset and email
+
+"Forgot your password?" on the sign-in page sends a link that works once, for one hour. Setting a new password signs out every device.
+
+Email needs an SMTP server. Set `SMTP_URL`, `MAIL_FROM` and `APP_URL` in `server/.env` (see `server/.env.example`). With no `SMTP_URL`, nothing is sent: the message, with its link, is printed in the server log. That is enough on your own computer and not on a live site.
+
+## Public song pages
+
+Every published song has a page at `/songs/<id>` that opens without an account: the player, the credits and the description. It shows names and roles only. Unfinished songs stay private to their members.

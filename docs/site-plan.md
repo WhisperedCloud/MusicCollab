@@ -352,3 +352,8 @@ The product is two halves: finding the musician, and the tools to record, edit a
 - **Three things you can count on:** Free first, then privacy, then nothing to install.
 - **"CollabMusic is new":** the long not-built list left the page. It is now two answers in Questions.
 - **Demo accounts:** `scripts/demo-accounts.mjs` and `NEXT_PUBLIC_DEMO=1`, for local checking only.
+
+## Round 4
+
+- **Password reset:** `/forgot` asks for the email, `/reset` sets the new password. Same frame as sign-in. The answer never says whether an account exists. Needs SMTP on a live site.
+- **Public song page:** `/songs/[id]`, open to anyone with the link. Title, player, credits, description, and one action: start a song. The publish window and the songs page now say a published song can be opened by anyone with the link.

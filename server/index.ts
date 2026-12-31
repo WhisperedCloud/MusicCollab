@@ -7,6 +7,7 @@ import authRoutes from './routes/auth';
 import projectRoutes from './routes/projects';
 import uploadRoutes from './routes/uploads';
 import communityRoutes from './routes/community';
+import publicRoutes from './routes/public';
 import path from 'path';
 import { canAccessProject, verifyToken } from './middleware/auth';
 
@@ -36,13 +37,14 @@ app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/tracks', uploadRoutes);
 app.use('/api/community', communityRoutes);
+app.use('/api/public', publicRoutes);
 
 // Lets routes send live events (see the private messages in routes/community.ts)
 app.set('io', io);
 
 // Socket.io Real-Time Synchronization Engine
-io.use((socket, next) => {
-  const user = verifyToken(socket.handshake.auth?.token);
+io.use(async (socket, next) => {
+  const user = await verifyToken(socket.handshake.auth?.token);
   if (!user) return next(new Error('Please sign in'));
   socket.data.user = user;
   next();

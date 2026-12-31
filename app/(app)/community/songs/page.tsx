@@ -48,6 +48,7 @@ function PublishForm({ onPublished, onCancel }: { onPublished: () => void; onCan
   return (
     <section aria-labelledby="publish-title" className="sheet p-5 md:p-8 mb-10">
       <h2 id="publish-title" className="t-h3">Publish a song</h2>
+      <p className="text-muted mt-2 max-w-[38rem]">A published song gets its own page, which anyone with the link can open and listen to.</p>
       <form onSubmit={submit} noValidate className="mt-6 grid gap-5 max-w-[38rem]">
         <div>
           <label htmlFor="song-file" className="label">Audio file</label>

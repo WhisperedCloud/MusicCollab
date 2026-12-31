@@ -13,7 +13,7 @@ const HALVES: { id: string; side: string; title: string; lead: string; rows: [st
       ["Search", "Find musicians by name, skill and genre"],
       ["Post", "Say what your song needs: a singer, a drummer, a mix"],
       ["Requests", "Musicians ask to join. You accept or decline"],
-      ["Songs", "A feed of what members have published"],
+      ["Songs", "Every published song has a page anyone can open"],
       ["Messages", "Private messages, and a notice when something happens"],
     ],
     href: "/join", link: "Create your profile",
@@ -42,11 +42,11 @@ const QUESTIONS = [
   ["Do I need a finished song?", "No. Upload what you have, even one part."],
   ["Do I need to install anything?", "No. Recording and editing happen in your browser."],
   ["What does it cost?", "The Free plan lets you start songs, join songs and publish. A Pro plan is planned; its price is not set."],
-  ["Who can hear my unfinished song?", "The members of the project. You choose them."],
+  ["Who can hear my unfinished song?", "The members of the project. You choose them. A song is open to others only after you publish it."],
   ["I do not write songs. Can I join?", "Yes. Add your skills and samples to your profile, then ask to join a song that needs you."],
   ["What can I record with?", "Your microphone, or upload audio you recorded elsewhere."],
   ["Is CollabMusic new?", "Yes. You would be among its first musicians, so the community is small for now and the product is still being built."],
-  ["What is not built yet?", "Email notifications, password reset, song and profile pages you can open without an account, invite links, earlier versions of a song, and paid plans."],
+  ["What is not built yet?", "Email notifications, profile pages you can open without an account, invite links, earlier versions of a song, and paid plans."],
   ["Is it a real studio or a simple recorder?", "It has a mixer channel for every track, editing with undo, a click and a tuner. It works with recorded audio; it has no virtual instruments yet."],
 ];
 

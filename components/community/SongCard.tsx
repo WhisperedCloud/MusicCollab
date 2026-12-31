@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Heart, Pause, Play, Trash2 } from "lucide-react";
+import { CopyLink } from "@/components/song/SongPlayer";
 import { Cover, ErrorNote, Loading, PersonLink } from "@/components/ui";
 import { apiJson } from "@/lib/api";
 import { errorText, useCommunity, type Person, type Song } from "@/lib/community";
@@ -174,7 +175,7 @@ export function SongCard({ song, onChanged }: { song: Song; onChanged: () => voi
       <div className="flex items-start gap-4">
         <Cover id={song.id} className="w-16 h-16 shrink-0" />
         <div className="min-w-0 flex-1">
-          <h2 className="font-serif text-xl leading-tight break-words">{song.title}</h2>
+          <h2 className="font-serif text-xl leading-tight break-words"><Link href={`/songs/${song.id}`} className="hover:underline underline-offset-4">{song.title}</Link></h2>
           <p className="mono text-muted mt-1.5">
             <time dateTime={song.createdAt}>{timeAgo(song.createdAt)}</time>
             {song.genre && <> · {song.genre}</>}
@@ -211,6 +212,7 @@ export function SongCard({ song, onChanged }: { song: Song; onChanged: () => voi
             <span className="link">{open ? "Hide comments" : "Comments"}</span>
             <span className="num">{comments}</span>
           </button>
+          <CopyLink path={`/songs/${song.id}`} className="link inline-flex items-center min-h-11 px-2" />
           {credited && <span className="ml-auto pl-2"><Confirm label="Remove my credit" question="Take your name off this song?" yes="Remove" busy={busy === "credit"} onConfirm={uncredit} /></span>}
           {mine && <span className="ml-auto pl-2"><Confirm label="Delete song" question="Delete this song for everyone?" yes="Delete" busy={busy === "delete"} onConfirm={remove} /></span>}
         </div>

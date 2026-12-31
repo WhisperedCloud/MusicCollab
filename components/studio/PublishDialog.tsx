@@ -53,6 +53,7 @@ function PublishForm({ projectId, members, me, songTitle, mix, onClose }: Publis
   const [step, setStep] = useState<Step>("form");
   const [titleError, setTitleError] = useState("");
   const [error, setError] = useState("");
+  const [songId, setSongId] = useState("");
   const busy = step === "mixing" || step === "sending";
 
   const submit = async (event: React.FormEvent) => {
@@ -71,7 +72,7 @@ function PublishForm({ projectId, members, me, songTitle, mix, onClose }: Publis
       form.append("genre", genre);
       form.append("projectId", projectId);
       form.append("credits", JSON.stringify((rows ?? []).filter((row) => row.on && row.hasProfile).map((row) => ({ userId: row.userId, role: row.role.trim() }))));
-      await apiJson("/community/songs", "POST", form);
+      setSongId((await apiJson<{ id: string }>("/community/songs", "POST", form)).id);
       setStep("done");
     } catch (problem) {
       setError(errorText(problem));
@@ -83,9 +84,10 @@ function PublishForm({ projectId, members, me, songTitle, mix, onClose }: Publis
     return (
       <div>
         <p role="status" className="t-lead">Published.</p>
-        <p className="text-muted mt-2">“{title.trim()}” is now in the published songs.</p>
+        <p className="text-muted mt-2">“{title.trim()}” is now in the published songs, and has a page you can send to anyone.</p>
         <div className="flex flex-wrap gap-2 mt-6">
-          <Link href="/community/songs" className="btn">See published songs</Link>
+          <Link href={`/songs/${songId}`} className="btn">Open the song&apos;s page</Link>
+          <Link href="/community/songs" className="btn btn-quiet">See published songs</Link>
           <button type="button" className="btn btn-quiet" onClick={onClose}>Back to the studio</button>
         </div>
       </div>
@@ -94,7 +96,7 @@ function PublishForm({ projectId, members, me, songTitle, mix, onClose }: Publis
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <p className="text-muted">This mixes every track as it sounds now and adds the song to the published songs, for every member of CollabMusic to hear. You publish it, and every musician you credit is named on it.</p>
+      <p className="text-muted">This mixes every track as it sounds now and adds the song to the published songs. It gets its own page, which anyone with the link can open and listen to. You publish it, and every musician you credit is named on it.</p>
       <div>
         <label htmlFor="publish-title" className="label">Title</label>
         <input id="publish-title" className="field" value={title} maxLength={100} disabled={busy} aria-invalid={!!titleError} aria-describedby={titleError ? "publish-title-error" : undefined} onChange={(event) => { setTitle(event.target.value); setTitleError(""); }} />

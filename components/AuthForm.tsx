@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Logo from "@/components/Logo";
-import { TrackSheet, type Line } from "@/components/TrackSheet";
+import { AuthShell } from "@/components/AuthShell";
+import type { Line } from "@/components/TrackSheet";
 import { API_URL } from "@/lib/api";
 import { useAuth } from "@/lib/context/AuthContext";
 import { DEMO_ACCOUNTS, DEMO_ON, DEMO_PASSWORD } from "@/lib/demo";
@@ -62,10 +62,11 @@ export function AuthForm({ mode }: { mode: "join" | "login" }) {
   };
 
   return (
-    <main id="content" className="flex-1 grid lg:grid-cols-2">
-      <div className="bg-sheet lg:border-r border-rule flex flex-col px-[max(1.25rem,4vw)] lg:px-16 pt-6 pb-16">
-        <p className="h-16 flex items-center"><Logo /></p>
-        <div className="w-full max-w-[24rem] mx-auto my-auto pt-10">
+    <AuthShell
+      label={join ? "Your first song" : "Where you left off"}
+      saying={join ? "The first line on the sheet is open. It is yours." : "Your songs are as you left them."}
+      sheet={{ title: join ? "Untitled song" : "Your songs", meta: join ? "Free plan" : "Members only", lines: sheetLines(join, email, ready), foot: join ? "Next: your profile, then your first song" : "Only members can open a song" }}
+    >
           <p className="mono text-muted">{join ? "New account · Free" : "Sign in"}</p>
           <h1 className="t-h2 mt-4">{join ? "Start a song" : "Welcome back"}</h1>
           <p className="text-muted mt-3">{join ? "Create a free account. It takes a minute, and no card is asked for." : "Sign in to return to your songs."}</p>
@@ -80,6 +81,7 @@ export function AuthForm({ mode }: { mode: "join" | "login" }) {
               <label htmlFor="password" className="label">Password</label>
               <input id="password" name="password" type="password" autoComplete={join ? "new-password" : "current-password"} className="field" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!errors.password} aria-describedby={errors.password ? "password-error" : join ? "password-hint" : undefined} />
               {errors.password ? <p id="password-error" className="error">{errors.password}</p> : join && <p id="password-hint" className="hint">At least 6 characters.</p>}
+              {!join && <p className="hint"><Link href="/forgot" className="link">Forgot your password?</Link></p>}
             </div>
             <button type="submit" className="btn btn-lg w-full" disabled={busy}>{busy ? (join ? "Creating your account…" : "Signing in…") : join ? "Create account" : "Sign in"}</button>
           </form>
@@ -99,16 +101,6 @@ export function AuthForm({ mode }: { mode: "join" | "login" }) {
               <p className="hint">For checking on this computer only. Password for all three: <span className="num">{DEMO_PASSWORD}</span></p>
             </section>
           )}
-        </div>
-      </div>
-
-      <aside aria-label={join ? "Your first song" : "Your songs"} className="flex flex-col justify-center px-[max(1.25rem,4vw)] lg:px-16 py-16 max-lg:border-t border-rule">
-        <div className="w-full max-w-[32rem] mx-auto">
-          <p className="mono text-muted">{join ? "Your first song" : "Where you left off"}</p>
-          <p className="serif t-h3 mt-4 max-w-[24rem]">{join ? "The first line on the sheet is open. It is yours." : "Your songs are as you left them."}</p>
-          <TrackSheet className="mt-8" title={join ? "Untitled song" : "Your songs"} meta={join ? "Free plan" : "Members only"} lines={sheetLines(join, email, ready)} foot={<p className="mono text-muted">{join ? "Next: your profile, then your first song" : "Only members can open a song"}</p>} />
-        </div>
-      </aside>
-    </main>
+    </AuthShell>
   );
 }
