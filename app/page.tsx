@@ -2,29 +2,12 @@ import Link from "next/link";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import PublicNav, { PublicFooter } from "@/components/PublicNav";
 import { HeroSheet } from "@/components/home/HeroSheet";
-import { Included, Promises } from "@/components/home/Included";
+import { Included } from "@/components/home/Included";
+import { Questions } from "@/components/home/Questions";
 
 // Every line on this page comes from PROJECT.md. There are no clients yet, so there are no quotes, logos or numbers.
 // The gap between the parts that exist and the one that does not
 const STOPS: [string, string][] = [["The guitar is recorded.", "Recorded"], ["The words are written.", "Written"], ["The singer does not exist yet.", "Open"]];
-// Short answers, all on the page: nothing to open
-const QUESTIONS: { group: string; items: [string, string][] }[] = [
-  { group: "Getting started", items: [
-    ["Do I need a finished song?", "No. Upload what you have, even one part."],
-    ["Do I need to install anything?", "No. Recording and editing happen in your browser."],
-    ["What does it cost?", "The Free plan lets you start songs, join songs and publish. A Pro plan is planned; its price is not set."],
-  ] },
-  { group: "Your song", items: [
-    ["Who can hear my unfinished song?", "The members of the project. You choose them. A song is open to others only after you publish it."],
-    ["I do not write songs. Can I join?", "Yes. Add your skills and samples to your profile, then ask to join a song that needs you."],
-    ["What can I record with?", "Your microphone, or upload audio you recorded elsewhere."],
-  ] },
-  { group: "The product", items: [
-    ["Is it a real studio or a simple recorder?", "A mixer channel for every track, editing with undo, a click and a tuner. It works with recorded audio; it has no virtual instruments yet."],
-    ["Is CollabMusic new?", "Yes. You would be among its first musicians, so the community is small for now and the product is still being built."],
-    ["What is not built yet?", "Email notifications, profile pages you can open without an account, invite links, earlier versions of a song, and paid plans."],
-  ] },
-];
 // What happens after the button, in order
 const NEXT: [string, string, string][] = [["Create your account", "An email and a password. It takes a minute.", "Now"], ["Make your profile", "Your skills, your genres, a sample of how you sound.", "Next"], ["Start your song", "Upload what you have and say which part is missing.", "Then"]];
 
@@ -85,32 +68,8 @@ export default function HomePage() {
 
         <section className="rule-top">
           <div className="page section">
-            <h2 className="t-h2">Three things you can count on</h2>
-            <Promises />
-          </div>
-        </section>
-
-        {/* When there are real musicians to quote, their words go here as one more ruled section. Nothing else needs to change. */}
-
-        <section className="rule-top">
-          <div className="page section">
             <h2 className="t-h2">Questions</h2>
-            <p className="t-lead text-muted mt-6 max-w-[34rem]">Short answers, all on the page.</p>
-            <div className="grid12 gap-y-12 mt-10 md:mt-14">
-              {QUESTIONS.map(({ group, items }, g) => (
-                <section key={group} aria-labelledby={`questions-${g}`} className="col-span-4 md:col-span-12 lg:col-span-4">
-                  <h3 id={`questions-${g}`} className="mono text-muted pb-3 border-b border-ink font-sans">{group}</h3>
-                  <dl>
-                    {items.map(([question, answer]) => (
-                      <div key={question} className="py-6 border-b border-rule">
-                        <dt className="font-serif text-[1.3125rem] leading-snug tracking-[-0.01em]">{question}</dt>
-                        <dd className="text-muted mt-2.5">{answer}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
-              ))}
-            </div>
+            <Questions />
           </div>
         </section>
 

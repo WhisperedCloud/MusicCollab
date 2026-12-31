@@ -149,34 +149,3 @@ export function Included() {
     </div>
   );
 }
-
-// Three promises, each with the facts behind it
-const PROMISES: { tag: string; title: string; text: string; facts: [string, string][] }[] = [
-  { tag: "Cost", title: "Free to start", text: "No card is asked for.", facts: [["Start a song", "Free"], ["Join a song", "Free"], ["Publish a song", "Free"], ["Card details", "Not asked"]] },
-  { tag: "Privacy", title: "Private until you publish", text: "You choose who is in the song.", facts: [["You", "Owner"], ["People you accept", "Members"], ["Everyone else", "No access"], ["The published mix", "Open by link"]] },
-  { tag: "Setup", title: "Nothing to install", text: "It runs on the computer you already have.", facts: [["Record", "In your browser"], ["Edit and mix", "In your browser"], ["App to download", "None"], ["Plug-ins", "None"]] },
-];
-
-export function Promises() {
-  return (
-    <ol className="grid12 gap-y-6 mt-10 md:mt-14">
-      {PROMISES.map(({ tag, title, text, facts }, i) => (
-        <li key={title} className={`sheet col-span-4 md:col-span-12 lg:col-span-4 flex flex-col ${i === 0 ? "!border-ink" : ""}`}>
-          <p className="flex items-baseline justify-between px-5 md:px-7 py-4 border-b border-ink mono"><span className="num">{String(i + 1).padStart(2, "0")}</span><span className="text-muted">{tag}</span></p>
-          <div className="px-5 md:px-7 pt-8 pb-7 lg:min-h-[8.5rem]">
-            <h3 className="t-h3">{title}</h3>
-            <p className="text-muted mt-3">{text}</p>
-          </div>
-          <dl className="mt-auto border-t border-rule">
-            {facts.map(([what, value]) => (
-              <div key={what} className="flex items-baseline justify-between gap-4 px-5 md:px-7 py-3 border-b border-rule last:border-b-0">
-                <dt>{what}</dt>
-                <dd className="mono text-muted text-right whitespace-nowrap">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </li>
-      ))}
-    </ol>
-  );
-}

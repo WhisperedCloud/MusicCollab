@@ -23,7 +23,7 @@ export function HowItWorks() {
     items.current.forEach((item) => item && watcher.observe(item));
     return () => watcher.disconnect();
   }, []);
-  const sheet = (i: number) => <TrackSheet key={i} title="Example song" meta={`Step ${i + 1} of 4`} lines={STEPS[i].lines} foot={<p className="mono text-muted">{STEPS[i].foot}</p>} />;
+  const sheet = (i: number) => <TrackSheet large key={i} title="Example song" meta={`Step ${i + 1} of 4`} lines={STEPS[i].lines} foot={<p className="mono text-muted">{STEPS[i].foot}</p>} />;
   return (
     <div className="grid12 gap-y-10 mt-12 md:mt-16">
       <ol className="col-span-4 md:col-span-12 lg:col-span-5">
