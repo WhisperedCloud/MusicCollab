@@ -2,40 +2,9 @@ import Link from "next/link";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import PublicNav, { PublicFooter } from "@/components/PublicNav";
 import { HeroSheet } from "@/components/home/HeroSheet";
+import { Included, Promises } from "@/components/home/Included";
 
 // Every line on this page comes from PROJECT.md. There are no clients yet, so there are no quotes, logos or numbers.
-// The two halves of the product, written like the lines of a track sheet: a name, then what it does
-const HALVES: { id: string; side: string; title: string; lead: string; rows: [string, string][]; href: string; link: string }[] = [
-  {
-    id: "community", side: "Side A", title: "Find the people", lead: "A community of musicians, each with a profile you can listen to.",
-    rows: [
-      ["Profile", "Your skills, your genres and up to three audio samples"],
-      ["Search", "Find musicians by name, skill and genre"],
-      ["Post", "Say what your song needs: a singer, a drummer, a mix"],
-      ["Requests", "Musicians ask to join. You accept or decline"],
-      ["Songs", "Every published song has a page anyone can open"],
-      ["Messages", "Private messages, and a notice when something happens"],
-    ],
-    href: "/join", link: "Create your profile",
-  },
-  {
-    id: "studio", side: "Side B", title: "Finish the song", lead: "A studio in your browser, shared by everyone in the song.",
-    rows: [
-      ["Record", "With a click, a count-in and a tuner"],
-      ["Edit", "Move, trim, split and duplicate clips on a bar grid, with undo"],
-      ["Mix", "A channel for every track: tone, compressor, reverb, echo, fades"],
-      ["Clean up", "Reduce noise, and remove vocals with a trained model"],
-      ["Together", "Live changes, saved chat and comments on the timeline"],
-      ["Finish", "Download the mix, or publish it with every musician credited"],
-    ],
-    href: "/tools", link: "See every tool and try the mixer",
-  },
-];
-const PROMISES = [
-  ["Free to start", "Starting a song, joining one and publishing cost nothing. No card is asked for."],
-  ["Private until you publish", "Only the people you accept can open your song or change it."],
-  ["Nothing to install", "Record, edit and mix in your browser, on the computer you already have."],
-];
 // The gap between the parts that exist and the one that does not
 const STOPS: [string, string][] = [["The guitar is recorded.", "Recorded"], ["The words are written.", "Written"], ["The singer does not exist yet.", "Open"]];
 const QUESTIONS = [
@@ -100,44 +69,15 @@ export default function HomePage() {
         <section id="included" className="rule-top">
           <div className="page section">
             <h2 className="t-h2 max-w-[40rem]">A community to find people. A studio to finish with them.</h2>
-            <p className="t-lead text-muted mt-6 max-w-[34rem]">Two halves of one job. Everything on both sheets is in the product today.</p>
-            {/* Both sheets share one set of rows, so line 03 on one sits level with line 03 on the other */}
-            <div className="grid lg:grid-cols-2 lg:gap-x-6 mt-10 md:mt-14">
-              {HALVES.map((half, h) => (
-                <section key={half.id} aria-labelledby={`half-${half.id}`} className={`sheet grid grid-rows-subgrid row-span-9 gap-y-0 ${h ? "max-lg:mt-8" : ""}`}>
-                  <div className="flex items-baseline justify-between gap-4 px-5 md:px-7 py-4 border-b border-ink">
-                    <h3 id={`half-${half.id}`} className="t-h3">{half.title}</h3>
-                    <p className="mono text-muted shrink-0">{half.side}</p>
-                  </div>
-                  <p className="px-5 md:px-7 py-4 text-muted border-b border-rule">{half.lead}</p>
-                  <dl className="contents">
-                    {half.rows.map(([name, does], i) => (
-                      <div key={name} className="grid grid-cols-[1.75rem_1fr] sm:grid-cols-[1.75rem_6.5rem_1fr] gap-x-3 gap-y-0.5 items-baseline content-start px-5 md:px-7 py-3.5 border-b border-rule">
-                        <span aria-hidden className="mono num text-muted">{String(i + 1).padStart(2, "0")}</span>
-                        <dt className="font-medium">{name}</dt>
-                        <dd className="text-muted max-sm:col-start-2">{does}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="px-5 md:px-7 py-5"><Link href={half.href} className="link">{half.link}</Link></p>
-                </section>
-              ))}
-            </div>
+            <p className="t-lead text-muted mt-6 max-w-[34rem]">Two halves of one job. Everything shown here is in the product today.</p>
+            <Included />
           </div>
         </section>
 
         <section className="rule-top">
           <div className="page section">
             <h2 className="t-h2">Three things you can count on</h2>
-            <ol className="mt-10 md:mt-14 border-t border-ink">
-              {PROMISES.map(([title, text], i) => (
-                <li key={title} className="grid12 items-baseline gap-y-1 py-6 md:py-7 border-b border-rule">
-                  <span className="mono num text-muted col-span-4 md:col-span-1">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="t-h3 col-span-4 md:col-span-5">{title}</span>
-                  <span className="text-muted col-span-4 md:col-span-6">{text}</span>
-                </li>
-              ))}
-            </ol>
+            <Promises />
           </div>
         </section>
 
