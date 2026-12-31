@@ -145,3 +145,6 @@ dialog::backdrop { background: rgb(23 23 26 / 0.4); }
 /* The line that fills along the active stage of the tool sheet before it moves to the next one */
 @keyframes stage-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .stage-fill { transform-origin: left; animation: stage-fill 6s linear forwards; }
+
+/* On a touch screen a slider needs a taller area to land a finger on */
+@media (pointer: coarse) { input[type="range"] { min-height: 28px; } }
