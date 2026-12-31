@@ -1,0 +1,5 @@
+# Only the website is built on Vercel. The server and the audio service run elsewhere.
+server
+ai-service
+uploads
+docs
