@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+python-multipart
+numpy
+# The voice-separation model. Without these two, vocal removal falls back to a simpler method for stereo files only.
+demucs
+torch
+torchaudio

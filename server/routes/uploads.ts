@@ -71,30 +71,41 @@ router.post('/upload', upload.single('file'), async (req, res) => {
   }
 });
 
+// What a member may set on a track, and the range each number must stay inside
+const LIMITS: Record<string, [number, number]> = {
+  volume: [0, 1.5], offset: [0, 36000], duration: [0, 36000], trimStart: [0, 36000], trimEnd: [0, 36000],
+  pan: [-1, 1], fadeIn: [0, 60], fadeOut: [0, 60],
+  reverb: [0, 1], delay: [0, 1], compressor: [0, 1], distortion: [0, 1],
+  eqHigh: [-12, 12], eqMid: [-12, 12], eqLow: [-12, 12]
+};
+
+// Reads the track settings out of a request. Returns null when one of them is not acceptable.
+const trackSettings = (body: Record<string, unknown>) => {
+  const data: Record<string, number | string | boolean | null> = {};
+  for (const [key, [low, high]] of Object.entries(LIMITS)) {
+    const value = body[key];
+    if (value === undefined) continue;
+    if (value === null && (key === 'trimEnd' || key === 'duration')) { data[key] = null; continue; }
+    if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+    data[key] = Math.min(high, Math.max(low, value));
+  }
+  if (body.isMuted !== undefined) {
+    if (typeof body.isMuted !== 'boolean') return null;
+    data.isMuted = body.isMuted;
+  }
+  if (body.name !== undefined) {
+    if (typeof body.name !== 'string' || !body.name.trim()) return null;
+    data.name = body.name.trim().slice(0, 80);
+  }
+  return data;
+};
+
 // Update track
 router.put('/:id', async (req, res) => {
   try {
-    const { id } = req.params;
-    const { name, volume, isMuted, offset, duration, trimStart, trimEnd, reverb, delay, compressor, distortion, eqHigh, eqMid, eqLow } = req.body;
-    const track = await prisma.track.update({
-      where: { id },
-      data: {
-        ...(name !== undefined && { name }),
-        ...(volume !== undefined && { volume }),
-        ...(isMuted !== undefined && { isMuted }),
-        ...(offset !== undefined && { offset }),
-        ...(duration !== undefined && { duration }),
-        ...(trimStart !== undefined && { trimStart }),
-        ...(trimEnd !== undefined && { trimEnd }),
-        ...(reverb !== undefined && { reverb }),
-        ...(delay !== undefined && { delay }),
-        ...(compressor !== undefined && { compressor }),
-        ...(distortion !== undefined && { distortion }),
-        ...(eqHigh !== undefined && { eqHigh }),
-        ...(eqMid !== undefined && { eqMid }),
-        ...(eqLow !== undefined && { eqLow })
-      }
-    });
+    const data = trackSettings(req.body ?? {});
+    if (!data) return res.status(400).json({ error: 'These track settings are not valid' });
+    const track = await prisma.track.update({ where: { id: req.params.id }, data });
     res.json(track);
   } catch (error) {
     console.error(error);
@@ -105,8 +116,8 @@ router.put('/:id', async (req, res) => {
 // Create track from existing URL (Split/Clone)
 router.post('/', async (req, res) => {
   try {
-    const { projectId, name, url, offset, trimStart, trimEnd, volume, color, reverb, delay, compressor, distortion, eqHigh, eqMid, eqLow } = req.body;
-    if (!await canAccessProject(projectId, currentUser(res).id)) {
+    const { projectId, url, color } = req.body ?? {};
+    if (typeof projectId !== 'string' || !await canAccessProject(projectId, currentUser(res).id)) {
       return res.status(404).json({ error: 'Project not found' });
     }
 
@@ -115,23 +126,16 @@ router.post('/', async (req, res) => {
     const source = typeof url === 'string' && await prisma.track.findFirst({ where: { url, projectId } });
     if (!source) return res.status(400).json({ error: 'Audio file not found in this project' });
 
+    const data = trackSettings(req.body);
+    if (!data || typeof data.name !== 'string') return res.status(400).json({ error: 'These track settings are not valid' });
+
     const track = await prisma.track.create({
       data: {
-        name,
-        url,
+        ...data,
+        name: data.name,
+        url: source.url,
         projectId,
-        offset: offset || 0,
-        trimStart: trimStart || 0,
-        trimEnd: trimEnd,
-        volume: volume || 0.8,
-        color: color || randomColor(),
-        reverb: reverb || 0,
-        delay: delay || 0,
-        compressor: compressor || 0,
-        distortion: distortion || 0,
-        eqHigh: eqHigh || 0,
-        eqMid: eqMid || 0,
-        eqLow: eqLow || 0
+        color: typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color : randomColor()
       }
     });
     res.json(track);

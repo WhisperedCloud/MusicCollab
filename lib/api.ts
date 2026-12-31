@@ -1,4 +1,6 @@
-export const SERVER_URL = "http://localhost:4000";
+// Where the app server and the audio clean-up service live. Set both in .env.local before putting the site online.
+export const SERVER_URL = (process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:4000").replace(/\/$/, "");
+export const AUDIO_URL = (process.env.NEXT_PUBLIC_AUDIO_URL || "http://localhost:8000").replace(/\/$/, "");
 export const API_URL = `${SERVER_URL}/api`;
 
 export const getToken = () => localStorage.getItem("collabmusic_token");

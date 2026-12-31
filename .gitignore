@@ -52,3 +52,6 @@ Thumbs.db
 # TypeScript
 node*.tsbuildinfo
 next-env.d.ts
+
+# TypeScript build cache
+*.tsbuildinfo

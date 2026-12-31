@@ -82,14 +82,24 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Update a project
+// Update a project: its title, tempo and time signature
 router.put('/:id', async (req, res) => {
   try {
-    const { title } = req.body;
-    const project = await prisma.project.update({
-      where: { id: req.params.id },
-      data: { title }
-    });
+    const { title, bpm, timeSignature } = req.body ?? {};
+    const data: { title?: string; bpm?: number; timeSignature?: string } = {};
+    if (title !== undefined) {
+      if (typeof title !== 'string' || !title.trim()) return res.status(400).json({ error: 'Give the song a title' });
+      data.title = title.trim().slice(0, 100);
+    }
+    if (bpm !== undefined) {
+      if (typeof bpm !== 'number' || !Number.isInteger(bpm) || bpm < 40 || bpm > 240) return res.status(400).json({ error: 'Tempo must be a whole number from 40 to 240' });
+      data.bpm = bpm;
+    }
+    if (timeSignature !== undefined) {
+      if (typeof timeSignature !== 'string' || !/^(2|3|4|5|6|7|9|12)\/(4|8)$/.test(timeSignature)) return res.status(400).json({ error: 'This time signature is not supported' });
+      data.timeSignature = timeSignature;
+    }
+    const project = await prisma.project.update({ where: { id: req.params.id }, data });
     res.json(project);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update project' });
@@ -113,6 +123,29 @@ router.post('/:id/comments', async (req, res) => {
     res.json(comment);
   } catch (error) {
     res.status(500).json({ error: 'Failed to create comment' });
+  }
+});
+
+// The chat of one song, oldest first. The newest 300 messages are kept in view.
+const chatShape = (m: { id: string; userId: string; text: string; createdAt: Date }) => ({ id: m.id, userId: m.userId, text: m.text, timestamp: m.createdAt.toISOString() });
+
+router.get('/:id/chat', async (req, res) => {
+  try {
+    const messages = await prisma.studioMessage.findMany({ where: { projectId: req.params.id }, orderBy: { createdAt: 'desc' }, take: 300 });
+    res.json(messages.reverse().map(chatShape));
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch chat' });
+  }
+});
+
+router.post('/:id/chat', async (req, res) => {
+  try {
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!text || text.length > 1000) return res.status(400).json({ error: 'Write a message of up to 1000 characters' });
+    const message = await prisma.studioMessage.create({ data: { projectId: req.params.id, userId: currentUser(res).id, text } });
+    res.json(chatShape(message));
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to send message' });
   }
 });
 

@@ -31,17 +31,21 @@ Who it is for: singers, players, songwriters and producers who do not have a ban
 - **Notifications:** requests, likes, comments and new followers.
 
 ### Studio (in the browser)
-- **Projects:** create a song project with a tempo, rename and delete it.
-- **Tracks:** upload audio or record from the microphone, one track per part.
-- **Editing:** move, trim and split clips; volume per track.
-- **Audio clean-up:** remove vocals and reduce noise on a track.
-- **Working together:** members see each other's changes live, with chat and comments placed at a moment in the song.
-- **Finish:** download the mix, and publish the song to the community.
+The studio is half of the product. Finding the musician is one half; the tools to record, edit and mix the song are the other.
+
+- **Projects:** create a song project, rename and delete it. Change its tempo (by number or by tapping) and time signature at any time.
+- **Record:** from the microphone, starting at the playhead while the song plays along. A click on every beat, a one-bar count-in, and a tuner. Recordings skip the browser's call filters. Or upload audio.
+- **Edit:** move, trim, split, duplicate and reverse clips. Snap to the bar, the beat or a quarter beat. A bar ruler, five zoom levels, a loop, and undo and redo.
+- **Mix:** a channel for every track with volume, pan, mute, solo, a level meter, three-band tone, compressor, drive, reverb, an echo in time with the song, and fade in and out. Normalise sets a clip's volume from its loudest note. A limiter sits on the whole mix.
+- **Clean up:** reduce steady noise, and remove vocals with a trained model (Demucs) that separates the voice from the instruments, on mono and stereo recordings. The result is a new track; the original stays.
+- **Working together:** members see each other's changes live. Chat is saved with the song. Comments are placed at a moment in the song.
+- **Finish:** download the mix as it sounds in the mixer, and publish the song to the community.
+- **Not in the studio yet:** virtual instruments and MIDI, changing the speed or pitch of recorded audio, volume changes drawn along a clip, more than one clip on a line.
 
 ### Accounts and plans
 - **Sign up and sign in** with email and password. Only signed-in members can use the community and studio.
 - **Access rules:** only members of a project can open it, change it or hear its audio.
-- **Plans:** Free (start songs, join songs, publish, 3 audio samples) and Pro (everything in Free, plus audio clean-up on every track, priority in people search, full-quality downloads, email support). The prices used so far, ₹0 and ₹399 a month, were placeholders.
+- **Plans:** Free (start songs, join songs, publish, 3 audio samples) and Pro (everything in Free, plus priority in people search, full-quality downloads, email support). The prices used so far, ₹0 and ₹399 a month, were placeholders.
 
 ## Plan
 

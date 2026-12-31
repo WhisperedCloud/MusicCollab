@@ -14,14 +14,19 @@ dotenv.config();
 
 const app = express();
 const server = http.createServer(app);
+// The addresses the site is served from, separated by commas. Every address is allowed when this is not set,
+// which is right for a laptop and wrong for a public server.
+const allowed = (process.env.ALLOWED_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean);
+const origin = allowed.length ? allowed : '*';
+
 const io = new Server(server, {
   cors: {
-    origin: '*',
+    origin,
     methods: ['GET', 'POST']
   }
 });
 
-app.use(cors());
+app.use(cors({ origin }));
 app.use(express.json());
 
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));

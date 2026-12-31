@@ -35,6 +35,7 @@ model Project {
   tracks        Track[]
   comments      Comment[]
   collabPosts   CollabPost[]
+  chat          StudioMessage[]
 }
 
 model ProjectMember {
@@ -66,10 +67,26 @@ model Track {
   eqHigh     Float    @default(0)
   eqMid      Float    @default(0)
   eqLow      Float    @default(0)
+  pan        Float    @default(0)
+  fadeIn     Float    @default(0)
+  fadeOut    Float    @default(0)
   color     String
   projectId String
   
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// A chat message between the members of one song
+model StudioMessage {
+  id        String   @id @default(uuid())
+  projectId String
+  userId    String
+  text      String
+  createdAt DateTime @default(now())
+
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
 }
 
 model Comment {
