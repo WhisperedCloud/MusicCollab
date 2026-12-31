@@ -7,7 +7,7 @@ const QUESTIONS: [string, string][] = [
   ["What does it cost?", "It is free to start. The Free plan lets you start songs, join songs and publish. A Pro plan is planned; its price is not set."],
   ["Who can hear my unfinished song?", "Only its members, and you choose them. A song is open to others only after you publish it."],
   ["I do not write songs. Can I join?", "Yes. Add your skills and samples to your profile, then ask to join a song that needs you."],
-  ["Is it a real studio or a simple recorder?", "A real studio: a mixer channel for every track, editing with undo, a click and a tuner. It works with recorded audio; it has no virtual instruments yet."],
+  ["Is it a real studio or a simple recorder?", "A real studio: a mixer channel for every track, editing with undo, a click and a tuner. You can record your own playing or play one of the built-in instruments."],
 ];
 
 // Five questions on one sheet. One answer is open at a time; the first is open from the start.

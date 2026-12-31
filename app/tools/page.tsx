@@ -16,6 +16,8 @@ const TOOLS: ToolGroup[] = [
       ["Click and count-in", "A click on every beat. With it on, one bar is counted in before recording starts."],
       ["Tuner", "Shows the note you play and how far it is from in tune. It also shows that your microphone hears you."],
       ["Upload audio", "Add a part you recorded somewhere else."],
+      ["Built-in instruments", "An electric piano, an organ, a bass, a strings pad and a drum kit. Play them on the screen or with your computer's keys, and record a take over the song."],
+      ["MIDI keyboards", "Plug in a MIDI keyboard and play the instruments with real keys, soft or hard. Timing can be tidied to the beat."],
       ["No call filters", "Recordings skip the echo and noise filters that browsers use for calls, which cut sustain and low notes."],
     ],
   },
@@ -24,6 +26,8 @@ const TOOLS: ToolGroup[] = [
     items: [
       ["Move, trim and split", "Drag a clip to move it, drag an edge to trim it, split it at the playhead."],
       ["Duplicate and reverse", "Copy a clip right after itself, or make a backwards copy."],
+      ["Several clips on a line", "The halves of a split and the copies of a clip stay on one line and share its mixer channel. Move a clip to another line when you want to."],
+      ["Change speed or pitch", "Slow a recording down or speed it up without changing its notes, or move it up or down by up to an octave without changing its length."],
       ["Snap to the grid", "Clips and the playhead land on the bar, the beat or a quarter of a beat."],
       ["Bars, tempo and time signature", "The ruler counts bars. Set the tempo by number or by tapping it."],
       ["Loop", "Repeat one clip or any stretch of the song while you work on it."],
@@ -40,6 +44,7 @@ const TOOLS: ToolGroup[] = [
       ["Drive", "Adds grit, from warm to distorted."],
       ["Reverb and echo", "Put a part in a room. The echo repeats in time with the song."],
       ["Fade in and fade out", "On every clip, drawn on the clip itself."],
+      ["Volume line", "Draw volume changes along a clip: click to add a point, drag it up or down. Quieter in the verse, louder in the chorus."],
       ["Normalise", "Sets a clip's volume from its loudest note."],
       ["Limiter", "On the whole mix, so loud parts together do not distort."],
     ],
@@ -48,8 +53,9 @@ const TOOLS: ToolGroup[] = [
     name: "Clean up", lead: "Fix a recording without replacing it.",
     items: [
       ["Reduce noise", "Turns down steady hiss and room sound. Notes that ring on are left alone."],
+      ["Remove hum", "Cuts the low buzz of mains electricity, at 50 or 60 Hz, and its overtones. The notes next to it are left alone."],
       ["Remove vocals", "A trained model separates the voice from the drums, bass and other instruments, and gives back the instruments. It works on mono and stereo recordings."],
-      ["A copy, never a replacement", "The cleaned audio arrives as a new track. The original is untouched."],
+      ["A copy, never a replacement", "Cleaned or changed audio arrives as a new track. The original is untouched."],
     ],
   },
   {
@@ -69,7 +75,7 @@ const TOOLS: ToolGroup[] = [
   },
 ];
 
-const NOT_YET = ["Virtual instruments and MIDI", "Changing the speed or pitch of recorded audio", "Volume changes drawn along a clip", "More than one clip on a line", "Removing mains hum"];
+const NOT_YET = ["Editing single notes after an instrument take", "Loading your own instruments or plug-ins", "Recording several inputs at once", "Changing the tempo part-way through a song"];
 
 // A shortcut drawn as key caps: "Ctrl or ⌘ + Z" is two keys, "← and →" is two keys, "Alt while dragging" is one key and words
 function Keys({ text }: { text: string }) {
@@ -133,7 +139,7 @@ export default function ToolsPage() {
             <div className="grid12 gap-y-5 md:mt-16 md:pt-8 md:border-t md:border-ink">
               <div className="col-span-4 md:col-span-12 lg:col-span-4">
                 <h2 id="limits" className="t-h3">Not in the studio yet</h2>
-                <p className="t-small text-muted mt-1">It is a studio for recorded audio, and it is new.</p>
+                <p className="t-small text-muted mt-1">Instrument takes are saved as audio, and the studio is new.</p>
               </div>
               <ul aria-labelledby="limits" className="col-span-4 md:col-span-12 lg:col-span-8 flex flex-wrap gap-2 content-start">
                 {NOT_YET.map((item) => <li key={item} className="inline-flex items-center min-h-9 px-3 border border-dashed border-rule-strong rounded-[3px] t-small text-muted">{item}</li>)}

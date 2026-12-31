@@ -130,6 +130,8 @@ export function useProject(id: string) {
     const entry = waiting.current.get(trackId);
     if (entry) clearTimeout(entry.timer);
     waiting.current.set(trackId, { updates: { ...entry?.updates, ...updates }, timer: setTimeout(() => saveNow(trackId), 250) });
+    // Which line a clip is on is sent at once: until the others know it, a change to the line would miss this clip on their screens
+    if ("lane" in updates) saveNow(trackId);
   }, [saveNow]);
 
   // Uploads a file as a new track. `place` puts its clip somewhere other than the start of the song.
@@ -162,10 +164,12 @@ export function useProject(id: string) {
     return copy;
   }, [id, send]);
 
-  // Cuts a clip in two at a point of its audio file. The second half becomes a track of its own.
+  // Cuts a clip in two at a point of its audio file. The second half is a clip of its own, on the same line.
   const splitTrack = useCallback(async (track: Track, cut: number, end: number) => {
-    const second = await cloneTrack(track, { name: `${track.name} (split)`, offset: track.offset + (cut - track.trimStart), trimStart: cut, trimEnd: end, fadeIn: 0 });
-    updateTrack(track.id, { trimEnd: cut, fadeOut: 0 });
+    // Both halves stay on one line. A clip that was alone on its line gets a key the two can share.
+    const lane = track.lane ?? crypto.randomUUID();
+    const second = await cloneTrack(track, { lane, offset: track.offset + (cut - track.trimStart), trimStart: cut, trimEnd: end, fadeIn: 0 });
+    updateTrack(track.id, { trimEnd: cut, fadeOut: 0, lane });
     return second;
   }, [cloneTrack, updateTrack]);
 

@@ -16,10 +16,11 @@ import { SongDialog } from "@/components/studio/SongDialog";
 import { StudioHeader } from "@/components/studio/StudioHeader";
 import { Timeline } from "@/components/studio/Timeline";
 import { Toolbar } from "@/components/studio/Toolbar";
+import { InstrumentDialog } from "@/components/studio/InstrumentDialog";
 import { CLEAN_UP, TrackDialog } from "@/components/studio/TrackDialog";
 import { Transport } from "@/components/studio/Transport";
 import { TunerDialog } from "@/components/studio/TunerDialog";
-import { FLAT, PPS, ZOOMS, clipSpan, gridOf, round2, snapStep, songLength, type MixKey, type Snap, type Track, type TrackUpdate } from "@/components/studio/types";
+import { FLAT, OWN_KEYS, PPS, ZOOMS, clipSpan, gridOf, laneOf, lanesOf, levelAt, round2, snapStep, songLength, type MixKey, type Snap, type Track, type TrackUpdate, type VolumePoint } from "@/components/studio/types";
 import { useProject } from "@/components/studio/useProject";
 import { recordingName, useRecorder } from "@/components/studio/useRecorder";
 
@@ -34,7 +35,7 @@ const watchWide = (onChange: () => void) => {
 // One change that can be taken back and done again
 type Step = { key: string; at: number; undo: () => void | Promise<void>; redo: () => void | Promise<void> };
 
-// The sound settings a copy of a track keeps
+// The sound settings a copy of a track keeps, and that every clip of one line shares
 const soundOf = (track: Track): TrackUpdate => ({ volume: track.volume, isMuted: track.isMuted, ...Object.fromEntries((Object.keys(FLAT) as MixKey[]).map((key) => [key, track[key]])) });
 
 // The studio for one song: a working track sheet with editing tools above it, a transport under it,
@@ -64,6 +65,9 @@ export default function Studio({ id }: { id: string }) {
   const [recordingFrom, setRecordingFrom] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [cleaning, setCleaning] = useState<{ trackId: string; task: CleanUpTask } | null>(null);
+  const [instrumentOpen, setInstrumentOpen] = useState(false);
+  // While this is on, clicking and dragging on a clip draws its volume line and does not move the clip
+  const [drawing, setDrawing] = useState(false);
   const [cleanError, setCleanError] = useState("");
   const [note, setNote] = useState("");
   const [pps, setPps] = useState(PPS);
@@ -103,18 +107,22 @@ export default function Studio({ id }: { id: string }) {
     const track = latest.current.find((t) => t.id === trackId);
     if (!track) return;
     const keys = Object.keys(updates) as (keyof TrackUpdate)[];
-    const before = Object.fromEntries(keys.map((key) => [key, track[key]])) as TrackUpdate;
+    // The name, the volume and the mixer belong to the line, so the other clips on it change too
+    const shared = Object.fromEntries(keys.filter((key) => !OWN_KEYS.has(key)).map((key) => [key, updates[key]])) as TrackUpdate;
+    const mates = Object.keys(shared).length ? latest.current.filter((t) => t.id !== trackId && laneOf(t) === laneOf(track)) : [];
+    const after = [{ id: trackId, updates }, ...mates.map((mate) => ({ id: mate.id, updates: shared }))];
+    const before = [track, ...mates].map((t, i) => ({ id: t.id, updates: Object.fromEntries(Object.keys(after[i].updates).map((key) => [key, t[key as keyof Track]])) as TrackUpdate }));
+    const apply = (list: { id: string; updates: TrackUpdate }[]) => { for (const item of list) if (latest.current.some((t) => t.id === item.id)) updateTrack(item.id, item.updates); };
     const key = `${trackId}:${keys.sort().join()}`;
     const now = Date.now();
-    const exists = () => latest.current.some((t) => t.id === trackId);
     const last = history.current.done.at(-1);
     if (last && last.key === key && now - last.at < 900 && !history.current.undone.length) {
       last.at = now;
-      last.redo = () => { if (exists()) updateTrack(trackId, updates); };
+      last.redo = () => apply(after);
     } else {
-      remember({ key, at: now, undo: () => { if (exists()) updateTrack(trackId, before); }, redo: () => { if (exists()) updateTrack(trackId, updates); } });
+      remember({ key, at: now, undo: () => apply(before), redo: () => apply(after) });
     }
-    updateTrack(trackId, updates);
+    apply(after);
   }, [updateTrack, remember]);
 
   const travel = useCallback(async (direction: "undo" | "redo") => {
@@ -132,7 +140,11 @@ export default function Studio({ id }: { id: string }) {
 
   const toggleSolo = useCallback((trackId: string) => {
     const next = new Set(engine.getSolo());
-    if (!next.delete(trackId)) next.add(trackId);
+    const track = latest.current.find((t) => t.id === trackId);
+    // A whole line plays alone, with every clip on it
+    const line = track ? latest.current.filter((t) => laneOf(t) === laneOf(track)).map((t) => t.id) : [trackId];
+    const on = next.has(trackId);
+    for (const id of line) { if (on) next.delete(id); else next.add(id); }
     engine.setSolo(next);
   }, [engine]);
 
@@ -215,9 +227,12 @@ export default function Studio({ id }: { id: string }) {
     const track = tracks.find((t) => t.id === trackId);
     const buffer = track && engine.getBuffer(track.url);
     if (!track || !buffer) return;
-    const place = { name: `${track.name} copy`.slice(0, 80), offset: round2(track.offset + clipSpan(track, buffer.duration).length) };
+    // The copy goes on the same line, right after the clip. A clip that was alone on its line gets a key the two can share.
+    const lane = track.lane ?? crypto.randomUUID();
+    const place = { lane, offset: round2(track.offset + clipSpan(track, buffer.duration).length) };
     setNote("");
     try {
+      if (!track.lane) updateTrack(track.id, { lane });
       let copy = await cloneTrack(track, place);
       setSelectedId(copy.id);
       remember({ key: "", at: 0, undo: () => removeTrack(copy.id), redo: async () => { copy = await cloneTrack(track, place); } });
@@ -258,19 +273,69 @@ export default function Studio({ id }: { id: string }) {
   };
 
   // The cleaned audio comes back as a new track, placed and trimmed like the one it came from
-  const runCleanUp = async (trackId: string, task: CleanUpTask) => {
+  const runCleanUp = async (trackId: string, task: CleanUpTask, amount = 0) => {
     const track = tracks.find((t) => t.id === trackId);
     const buffer = track && engine.getBuffer(track.url);
     if (!track || !buffer || cleaning) return;
     setCleaning({ trackId, task });
     setCleanError("");
     try {
-      const cleaned = await cleanUp(buffer, task);
-      await addTrack(new File([cleaned], "cleaned.wav", { type: "audio/wav" }), `${track.name} (${CLEAN_UP[task].suffix})`.slice(0, 80), { offset: track.offset, trimStart: track.trimStart, trimEnd: track.trimEnd, ...soundOf(track) });
+      const cleaned = await cleanUp(buffer, task, amount);
+      // A faster or slower copy is shorter or longer, so its trims and its volume line move with it
+      const scale = task === "speed" ? 1 / amount : 1;
+      const made = await addTrack(new File([cleaned], "cleaned.wav", { type: "audio/wav" }), `${track.name} (${CLEAN_UP[task].suffix(amount)})`.slice(0, 80), {
+        offset: track.offset, trimStart: round2(track.trimStart * scale), trimEnd: track.trimEnd === null ? null : round2(track.trimEnd * scale),
+        envelope: track.envelope && track.envelope.map(([second, level]): VolumePoint => [round2(second * scale), level]), ...soundOf(track),
+      });
+      setSelectedId(made.id);
     } catch (problem) {
       setCleanError(errorText(problem));
     } finally {
       setCleaning(null);
+    }
+  };
+
+  // Puts a clip on another line, or on a line of its own. On another line it takes that line's name and sound.
+  const moveToLine = (trackId: string, leadId: string | null) => {
+    const track = tracks.find((t) => t.id === trackId);
+    const lead = leadId ? tracks.find((t) => t.id === leadId) : null;
+    if (!track || (leadId && !lead)) return;
+    const lane = lead ? lead.lane ?? crypto.randomUUID() : null;
+    const before: TrackUpdate = { lane: track.lane, name: track.name, ...soundOf(track) };
+    const after: TrackUpdate = lead ? { lane, name: lead.name, ...soundOf(lead) } : { lane: null };
+    const exists = () => latest.current.some((t) => t.id === trackId);
+    setNote("");
+    if (lead && !lead.lane) updateTrack(lead.id, { lane });
+    updateTrack(trackId, after);
+    remember({ key: "", at: 0, undo: () => { if (exists()) updateTrack(trackId, before); }, redo: () => { if (exists()) updateTrack(trackId, after); } });
+  };
+
+  // Adds a point to a clip's volume line where the playhead is, at the level the line has there
+  const addVolumePoint = (trackId: string) => {
+    const track = tracks.find((t) => t.id === trackId);
+    const buffer = track && engine.getBuffer(track.url);
+    if (!track || !buffer) return;
+    const span = clipSpan(track, buffer.duration);
+    const second = round2(span.start + engine.getTime() - track.offset);
+    if (second < span.start || second > span.end) return setNote("Move the playhead onto the clip, then add a volume point.");
+    setNote("");
+    const points = [...(track.envelope ?? []).filter(([t]) => Math.abs(t - second) > 0.01), [second, round2(levelAt(track.envelope, second))] as VolumePoint].sort((a, b) => a[0] - b[0]);
+    if (points.length > 64) return setNote("A volume line can have up to 64 points.");
+    change(track.id, { envelope: points });
+    setDrawing(true);
+  };
+
+  // An instrument take arrives as finished audio, and is placed where the take began
+  const saveTake = async (take: Blob, name: string, from: number) => {
+    setNote("");
+    setUploading(true);
+    try {
+      const track = await addTrack(new File([take], "instrument.wav", { type: "audio/wav" }), name, { offset: round2(Math.max(0, from)) });
+      setSelectedId(track.id);
+    } catch (problem) {
+      setNote(`The take was not saved. ${errorText(problem)}`);
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -324,6 +389,7 @@ export default function Studio({ id }: { id: string }) {
       else if (key === "m" && selected) change(selected.id, { isMuted: !selected.isMuted });
       else if (key === "l") toggleLoop();
       else if (key === "k") engine.setClick(!engine.getClick());
+      else if (key === "v") setDrawing((on) => !on);
       else if ((key === "+" || key === "=") && zoom < ZOOMS.length - 1) setPps(ZOOMS[zoom + 1]);
       else if (key === "-" && zoom > 0) setPps(ZOOMS[zoom - 1]);
       else handled = false;
@@ -338,6 +404,8 @@ export default function Studio({ id }: { id: string }) {
 
   const openTrack = useCallback((trackId: string) => { setCleanError(""); setEditingId(trackId); }, []);
   const statusOf = useCallback((trackId: string) => (cleaning?.trackId === trackId ? CLEAN_UP[cleaning.task].busy : undefined), [cleaning]);
+  const lines = useMemo(() => lanesOf(tracks), [tracks]);
+  const leads = useMemo(() => lines.map((line) => line[0]), [lines]);
 
   if (project.loadError) {
     return (
@@ -369,7 +437,7 @@ export default function Studio({ id }: { id: string }) {
       <div className="flex-1 min-h-0 flex">
         <main id="content" className="flex-1 min-w-0 flex flex-col">
           <Toolbar
-            engine={engine} canUndo={steps.undo > 0} canRedo={steps.redo > 0} hasSelection={!!selected} snap={snap} pps={pps}
+            engine={engine} canUndo={steps.undo > 0} canRedo={steps.redo > 0} hasSelection={!!selected} snap={snap} pps={pps} drawing={drawing} onDraw={() => setDrawing(!drawing)}
             onUndo={() => void travel("undo")} onRedo={() => void travel("redo")} onSplit={split} onDuplicate={() => void duplicate()}
             onSnap={setSnap} onZoom={setPps} onLoop={toggleLoop}
           />
@@ -384,39 +452,45 @@ export default function Studio({ id }: { id: string }) {
             </div>
           )}
           <Timeline
-            engine={engine} tracks={tracks} audio={audio} comments={comments} seconds={seconds} pps={pps} step={step} grid={grid} selectedId={selectedId} solo={solo} statusOf={statusOf}
+            engine={engine} lines={lines} audio={audio} drawing={drawing} comments={comments} seconds={seconds} pps={pps} step={step} grid={grid} selectedId={selectedId} solo={solo} statusOf={statusOf}
             recordingFrom={recordingFrom} pending={saving ? "Saving the recording…" : uploading ? "Adding the track…" : ""}
             onSelect={setSelectedId} onChange={change} onSolo={toggleSolo} onEdit={openTrack}
             empty={
-              <Empty title="No parts yet. Upload audio or record one.">
+              <Empty title="No parts yet. Upload audio, record one, or play an instrument.">
                 <button type="button" className="btn" onClick={() => filePicker.current?.click()}>Upload audio</button>
                 <button type="button" className="btn btn-quiet" onClick={toggleRecording}>Record</button>
+                <button type="button" className="btn btn-quiet" onClick={() => { engine.pause(); setInstrumentOpen(true); }}>Instrument</button>
               </Empty>
             }
           />
         </main>
         <SidePanel
           open={panelOpen} tab={tab} unread={unread} engine={engine} comments={comments} messages={project.messages} me={user.id} live={project.live} nameOf={project.nameOf}
-          mixer={<MixPanel engine={engine} tracks={tracks} selectedId={selectedId} onSelect={setSelectedId} onChange={change} onSolo={toggleSolo} />}
+          mixer={<MixPanel engine={engine} tracks={tracks} leads={leads} selectedId={selectedId} onSelect={setSelectedId} onChange={change} onSolo={toggleSolo} />}
           onTab={(next) => { markChatSeen(); setTab(next); }} onClose={() => { markChatSeen(); setPanelOpen(false); }}
           onComment={project.addComment} onChat={project.sendChat}
         />
       </div>
 
-      <Transport engine={engine} length={length} grid={grid} recording={recording} uploading={uploading} onRecord={toggleRecording} onUpload={() => filePicker.current?.click()} />
+      <Transport engine={engine} length={length} grid={grid} recording={recording} uploading={uploading} onRecord={toggleRecording} onUpload={() => filePicker.current?.click()} onInstrument={() => { engine.pause(); setInstrumentOpen(true); }} />
       <input ref={filePicker} type="file" accept="audio/*" className="sr-only" tabIndex={-1} aria-hidden onChange={upload} />
 
       <TrackDialog
         track={editing} ready={!!editing && audio[editing.url]?.status === "ready"} cleaning={editing && cleaning?.trackId === editing.id ? cleaning.task : null} cleanBusy={cleaning !== null}
         cleanError={cleanError} onClose={() => setEditingId(null)}
+        leads={leads} mates={editing ? tracks.filter((t) => laneOf(t) === laneOf(editing)).length : 1}
+        onMove={(leadId) => editing && moveToLine(editing.id, leadId)}
+        onVolumePoint={() => editing && addVolumePoint(editing.id)}
+        onClearVolume={() => editing && change(editing.id, { envelope: null })}
         onRename={(name) => editing && change(editing.id, { name })}
         onDuplicate={() => editing && void duplicate(editing.id)}
         onNormalise={() => editing && normalise(editing.id)}
         onReverse={() => editing && void reverse(editing.id)}
-        onCleanUp={(task) => editing && runCleanUp(editing.id, task)}
+        onCleanUp={(task, amount) => { if (editing) void runCleanUp(editing.id, task, amount); }}
         onDelete={async () => { if (editing) await removeTrack(editing.id); }}
       />
       <SongDialog open={settingsOpen} song={{ title, bpm, timeSignature }} onSave={project.updateProject} onClose={() => setSettingsOpen(false)} />
+      <InstrumentDialog open={instrumentOpen} engine={engine} grid={grid} onSave={saveTake} onClose={() => setInstrumentOpen(false)} />
       <TunerDialog open={tunerOpen} onClose={() => setTunerOpen(false)} />
       <MembersDialog open={membersOpen} members={project.members} ownerId={ownerId} me={user.id} nameOf={project.nameOf} onInvite={project.invite} onClose={() => setMembersOpen(false)} />
       <PublishDialog open={publishOpen} projectId={project.project.id} members={project.members} me={user.id} songTitle={title} mix={mix} onClose={() => setPublishOpen(false)} />

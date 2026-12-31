@@ -18,8 +18,8 @@ function BarBeat({ engine, grid }: { engine: Engine; grid: Grid }) {
 
 const RECORD_LABEL: Record<RecordingState, string> = { idle: "Record", starting: "Starting…", counting: "Count-in…", recording: "Stop", saving: "Saving…" };
 
-// The bar at the bottom of the studio: play, back to the start, record, add audio, the time, and the level of the whole mix
-export function Transport({ engine, length, grid, recording, uploading, onRecord, onUpload }: {
+// The bar at the bottom of the studio: play, back to the start, record, add audio, play an instrument, the time, and the level of the whole mix
+export function Transport({ engine, length, grid, recording, uploading, onRecord, onUpload, onInstrument }: {
   engine: Engine;
   length: number;
   grid: Grid;
@@ -27,6 +27,7 @@ export function Transport({ engine, length, grid, recording, uploading, onRecord
   uploading: boolean;
   onRecord: () => void;
   onUpload: () => void;
+  onInstrument: () => void;
 }) {
   const playing = usePlaying(engine);
   const busy = recording !== "idle";
@@ -50,6 +51,7 @@ export function Transport({ engine, length, grid, recording, uploading, onRecord
           </button>
         )}
         <button type="button" className="btn btn-quiet max-[420px]:!px-3" disabled={busy || uploading} onClick={onUpload}>{uploading ? "Uploading…" : <><span className="max-[420px]:hidden">Upload audio</span><span className="min-[421px]:hidden">Upload</span></>}</button>
+        <button type="button" className="btn btn-quiet max-sm:!px-3" disabled={busy} aria-label="Play an instrument" onClick={onInstrument}><span className="max-sm:hidden">Instrument</span><span aria-hidden className="sm:hidden">Keys</span></button>
 
         <div className="ml-auto flex items-center gap-4 min-w-0">
           {recording === "recording" && <span role="status" className="max-md:hidden flex items-center gap-2 mono text-record"><span className="rec-dot" />Recording</span>}

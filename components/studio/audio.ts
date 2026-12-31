@@ -1,5 +1,5 @@
 import { AUDIO_URL } from "@/lib/api";
-import { PEAKS_PER_SECOND, clipSpan, type Track } from "@/components/studio/types";
+import { PEAKS_PER_SECOND, clipSpan, levelAt, type Track, type VolumePoint } from "@/components/studio/types";
 
 // Audio work that does not need React: reading a file, drawing its shape, mixing a song and writing a WAV.
 
@@ -9,7 +9,7 @@ const CLEANUP_URL = AUDIO_URL;
 // The server accepts a published song of up to 100 MB
 export const PUBLISH_LIMIT = 100 * 1024 * 1024;
 
-export type CleanUpTask = "vocal_removal" | "noise_cleaning";
+export type CleanUpTask = "vocal_removal" | "noise_cleaning" | "hum_removal" | "speed" | "pitch";
 
 // Downloads an audio file and decodes it. An offline context can decode before the visitor has clicked anything.
 export async function decode(url: string): Promise<AudioBuffer> {
@@ -120,7 +120,7 @@ export function createBus(context: BaseAudioContext, beat: number, metered: bool
 }
 
 // One track's path to the mix: fades, tone, compressor, drive, fader, pan, and its sends to the reverb and the echo
-export interface Strip { input: AudioNode; fade: GainNode; meter: AnalyserNode | null; apply: (track: Track, audible: boolean, at?: number) => void; disconnect: () => void }
+export interface Strip { input: AudioNode; fade: GainNode; shape: GainNode; meter: AnalyserNode | null; apply: (track: Track, audible: boolean, at?: number) => void; disconnect: () => void }
 
 const driveCurve = (amount: number) => {
   const curve = new Float32Array(1024);
@@ -130,7 +130,10 @@ const driveCurve = (amount: number) => {
 };
 
 export function createStrip(context: BaseAudioContext, bus: Bus, metered: boolean): Strip {
+  // The volume line drawn along the clip comes first, then its fades
+  const shape = context.createGain();
   const fade = context.createGain();
+  shape.connect(fade);
   const low = context.createBiquadFilter();
   low.type = "lowshelf";
   low.frequency.value = 200;
@@ -165,11 +168,12 @@ export function createStrip(context: BaseAudioContext, bus: Bus, metered: boolea
   }
 
   let driven = -1;
-  const nodes = [fade, low, mid, high, squeeze, makeUp, drive, driveLevel, fader, pan, toReverb, toDelay];
+  const nodes = [shape, fade, low, mid, high, squeeze, makeUp, drive, driveLevel, fader, pan, toReverb, toDelay];
 
   return {
-    input: fade,
+    input: shape,
     fade,
+    shape,
     meter,
     // `at` is given while the song plays, so that a moved control changes the sound without a click
     apply(track, audible, at) {
@@ -213,6 +217,16 @@ export function scheduleFades(gain: AudioParam, when: number, late: number, leng
   }
 }
 
+// Writes a clip's volume line onto a gain. `from` is the second of the audio file where playback starts and `to` where it ends.
+export function scheduleVolume(gain: AudioParam, when: number, from: number, to: number, points: VolumePoint[] | null) {
+  gain.cancelScheduledValues(0);
+  gain.setValueAtTime(levelAt(points, from), when);
+  for (const [second, level] of points ?? []) {
+    if (second > from && second < to) gain.linearRampToValueAtTime(level, when + second - from);
+  }
+  if (points?.length) gain.linearRampToValueAtTime(levelAt(points, to), when + to - from);
+}
+
 // Which tracks are heard: not the muted ones, and only the soloed ones when any is soloed
 export const audibleIn = (tracks: Track[], solo: ReadonlySet<string>) => {
   const anySolo = tracks.some((track) => solo.has(track.id));
@@ -237,6 +251,7 @@ export async function renderMix(tracks: Track[], bufferOf: (url: string) => Audi
     const strip = createStrip(context, bus, false);
     strip.apply(track, true);
     scheduleFades(strip.fade.gain, track.offset, 0, span.length, track.fadeIn, track.fadeOut);
+    scheduleVolume(strip.shape.gain, track.offset, span.start, span.end, track.envelope);
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.connect(strip.input);
@@ -278,18 +293,19 @@ export function encodeWav(buffer: AudioBuffer): Blob {
 }
 
 // Sends a recording to the clean-up service and returns the cleaned audio
-export async function cleanUp(buffer: AudioBuffer, task: CleanUpTask): Promise<Blob> {
+export async function cleanUp(buffer: AudioBuffer, task: CleanUpTask, amount = 0): Promise<Blob> {
   const form = new FormData();
   form.append("file", new File([encodeWav(buffer)], "input.wav", { type: "audio/wav" }));
   form.append("task", task);
+  form.append("amount", String(amount));
 
   let response: Response;
   try {
     response = await fetch(`${CLEANUP_URL}/api/ai/process`, { method: "POST", body: form });
   } catch {
-    throw new Error("The audio clean-up service is not running. Try again later.");
+    throw new Error("The audio service is not running. Try again later.");
   }
-  const failed = new Error("The audio clean-up service could not process this track.");
+  const failed = new Error("The audio service could not process this track.");
   const data: unknown = await response.json().catch(() => null);
   // The service explains what was wrong with the audio, for example that vocals cannot be taken out of a mono recording
   if (!response.ok) throw typeof data === "object" && data !== null && "detail" in data && typeof data.detail === "string" ? new Error(data.detail) : failed;

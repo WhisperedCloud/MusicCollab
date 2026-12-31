@@ -26,7 +26,42 @@ export interface Track {
   distortion: number;
   reverb: number;
   delay: number;
+  // The line of the sheet this clip sits on. Clips with the same key share a line; null is a line of its own.
+  lane: string | null;
+  // Volume changes drawn along the clip, in order of time. Null is no changes.
+  envelope: VolumePoint[] | null;
 }
+
+// One point of a clip's volume line: a second of its audio file, and a level from 0 (silent) through 1 (unchanged) to 2
+export type VolumePoint = [number, number];
+export const LOUDEST = 2;
+
+// How loud a volume line makes the clip at one second of its audio file. Between two points it moves in a straight line.
+export function levelAt(points: VolumePoint[] | null | undefined, second: number) {
+  if (!points?.length) return 1;
+  if (second <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const [t, v] = points[i];
+    if (second > t) continue;
+    const [t0, v0] = points[i - 1];
+    return t === t0 ? v : v0 + ((v - v0) * (second - t0)) / (t - t0);
+  }
+  return points[points.length - 1][1];
+}
+
+// The line a clip sits on
+export const laneOf = (track: Pick<Track, "id" | "lane">) => track.lane ?? track.id;
+// The clips of a song, line by line, in the order the lines were made. The first clip of a line gives it its name.
+export function lanesOf(tracks: Track[]): Track[][] {
+  const lines = new Map<string, Track[]>();
+  for (const track of tracks) {
+    const line = lines.get(laneOf(track));
+    if (line) line.push(track); else lines.set(laneOf(track), [track]);
+  }
+  return [...lines.values()];
+}
+// What belongs to one clip. Everything else (name, volume, mute and the mixer) belongs to its line, and is the same for every clip on it.
+export const OWN_KEYS: ReadonlySet<string> = new Set(["offset", "duration", "trimStart", "trimEnd", "fadeIn", "fadeOut", "lane", "envelope"]);
 
 // The parts of a track a member can change
 export type TrackUpdate = Partial<Omit<Track, "id" | "url" | "color" | "projectId">>;
@@ -136,4 +171,5 @@ export const SHORTCUTS: [string, string][] = [
   ["+ and −", "Zoom in and out"],
   ["← and →", "Move or trim the clip that has focus"],
   ["Alt while dragging", "Move freely, off the grid"],
+  ["V", "Volume line on or off"],
 ];

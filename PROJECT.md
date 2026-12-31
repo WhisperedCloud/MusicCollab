@@ -40,7 +40,8 @@ The studio is half of the product. Finding the musician is one half; the tools t
 - **Clean up:** reduce steady noise, and remove vocals with a trained model (Demucs) that separates the voice from the instruments, on mono and stereo recordings. The result is a new track; the original stays.
 - **Working together:** members see each other's changes live. Chat is saved with the song. Comments are placed at a moment in the song.
 - **Finish:** download the mix as it sounds in the mixer, and publish the song to the community.
-- **Not in the studio yet:** virtual instruments and MIDI, changing the speed or pitch of recorded audio, volume changes drawn along a clip, more than one clip on a line.
+- **Added in the studio:** built-in instruments (electric piano, organ, bass, strings pad, drum kit) played from the screen, the computer's keys or a MIDI keyboard, with takes saved as audio; several clips on one line (`Track.lane`); a volume line drawn along a clip (`Track.envelope`); speed and pitch changes and mains hum removal in the audio service.
+- **Not in the studio yet:** editing single notes after an instrument take, loading your own instruments or plug-ins, recording several inputs at once, changing the tempo part-way through a song.
 
 ### Accounts and plans
 - **Sign up and sign in** with email and password. Only signed-in members can use the community and studio.

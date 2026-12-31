@@ -269,6 +269,10 @@ Every page has its own phone layout, plus tablet and desktop. Lists have loading
 These were found while building. The site copy was changed to match the product, not the note.
 - **Credits:** a published song carries one name, the person who published it. The home page no longer promises credit for every musician.
 - **Clean-up:** removing vocals or noise adds a new track; it does not replace the original. It is not limited to Pro.
+- **Lines:** a line (a row of the sheet and a mixer channel) can hold several clips. A split and a duplicate stay on the line; a clip can move to another line or get its own. Volume, pan, mute, solo and the sound controls belong to the line; position, trim, fades and the volume line belong to the clip.
+- **Volume line:** points drawn along a clip, from silent to twice as loud. It is heard in playback and in the downloaded mix.
+- **Speed, pitch and hum:** done by the audio service; each adds a new track. Hum removal says so when it finds no hum.
+- **Instruments:** five built-in instruments made with Web Audio, played from the screen, the computer's keys or a MIDI keyboard. A take is saved as audio on a new track; single notes cannot be edited afterwards.
 - **Chat in the studio is not saved.** (Fixed in round 2: chat is saved.)
 - **Tempo cannot be changed** after a song is created. (Fixed in round 2.)
 - **Home feed:** it shows your most recent song, not "its next step"; the server does not say what the next step is.

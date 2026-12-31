@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SERVER_URL } from "@/lib/api";
-import { audibleIn, createBus, createStrip, decode, peaksOf, scheduleFades, type Bus, type Strip } from "@/components/studio/audio";
-import { clipSpan, songLength, type AudioMap, type Grid, type Loop, type Track } from "@/components/studio/types";
+import { audibleIn, createBus, createStrip, decode, peaksOf, scheduleFades, scheduleVolume, type Bus, type Strip } from "@/components/studio/audio";
+import { clipSpan, laneOf, songLength, type AudioMap, type Grid, type Loop, type Track } from "@/components/studio/types";
 
-const TIMING = ["url", "offset", "trimStart", "trimEnd", "fadeIn", "fadeOut"] as const;
+const TIMING = ["url", "offset", "trimStart", "trimEnd", "fadeIn", "fadeOut", "envelope"] as const;
 
 // The loudest point an analyser hears right now, from 0 to 1
 function peakAt(meter: AnalyserNode | null | undefined, scratch: Float32Array<ArrayBuffer>) {
@@ -56,8 +56,19 @@ export class Engine {
   // How late the listener hears what the engine plays, in seconds
   latency = () => (this.context ? (this.context.outputLatency || 0) + (this.context.baseLatency || 0) : 0);
 
-  // How loud a track, or the whole mix when no track is named, is at this moment
-  level = (trackId?: string) => (this.playing ? peakAt(trackId ? this.strips.get(trackId)?.meter : this.bus?.meter, this.scratch) : 0);
+  // The song's time at this very moment. getTime() is only as fresh as the last drawn frame.
+  now = () => (this.playing && this.context ? this.context.currentTime - this.origin : this.time);
+
+  // How loud a track's line, or the whole mix when no track is named, is at this moment
+  level = (trackId?: string) => {
+    if (!this.playing) return 0;
+    if (!trackId) return peakAt(this.bus?.meter, this.scratch);
+    const named = this.tracks.find((track) => track.id === trackId);
+    if (!named) return 0;
+    let peak = 0;
+    for (const track of this.tracks) if (laneOf(track) === laneOf(named)) peak = Math.max(peak, peakAt(this.strips.get(track.id)?.meter, this.scratch));
+    return peak;
+  };
 
   private tell() { this.listeners.forEach((listener) => listener()); }
 
@@ -226,6 +237,7 @@ export class Engine {
       source.connect(strip.input);
       const when = this.origin + track.offset + late;
       scheduleFades(strip.fade.gain, when, late, span.length, track.fadeIn, track.fadeOut);
+      scheduleVolume(strip.shape.gain, when, span.start + late, span.end, track.envelope);
       source.start(when, span.start + late, span.length - late);
       this.sources.set(track.id, source);
     }

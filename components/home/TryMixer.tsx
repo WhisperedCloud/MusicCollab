@@ -43,7 +43,7 @@ const PEAKS = (() => {
 
 type Sound = Pick<Track, "volume" | "pan" | "eqLow" | "eqHigh" | "distortion" | "reverb" | "delay">;
 const START: Sound = { volume: 0.8, pan: 0, eqLow: 0, eqHigh: 0, distortion: 0, reverb: 0.25, delay: 0 };
-const asTrack = (sound: Sound): Track => ({ id: "try", name: "Guitar", url: "", offset: 0, duration: null, trimStart: 0, trimEnd: null, color: "", projectId: "", isMuted: false, ...FLAT, ...sound });
+const asTrack = (sound: Sound): Track => ({ id: "try", name: "Guitar", url: "", offset: 0, duration: null, trimStart: 0, trimEnd: null, color: "", projectId: "", isMuted: false, lane: null, envelope: null, ...FLAT, ...sound });
 
 const CONTROLS: { key: keyof Sound; label: string; min: number; max: number; step: number; text: (value: number) => string }[] = [
   { key: "volume", label: "Volume", min: 0, max: 1.5, step: 0.01, text: decibels },

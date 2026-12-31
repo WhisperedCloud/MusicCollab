@@ -86,6 +86,10 @@ model Track {
   pan        Float    @default(0)
   fadeIn     Float    @default(0)
   fadeOut    Float    @default(0)
+  // The line of the sheet this clip sits on. Clips with the same value share one line; null is a line of its own.
+  lane       String?
+  // Volume changes drawn along the clip: a list of [second of the audio file, level from 0 to 2]
+  envelope   Json?
   color     String
   projectId String
   

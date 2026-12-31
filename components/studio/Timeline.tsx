@@ -87,11 +87,14 @@ function Ruler({ engine, seconds, pps, step, grid, comments }: { engine: Engine;
   );
 }
 
-// The working track sheet: a ruler, then one ruled line for each part. It scrolls sideways through the song.
-export function Timeline({ engine, tracks, audio, comments, seconds, pps, step, grid, selectedId, solo, statusOf, recordingFrom, pending, empty, onSelect, onChange, onSolo, onEdit }: {
+// The working track sheet: a ruler, then one ruled line for each part, with one or more clips on it. It scrolls sideways through the song.
+export function Timeline({ engine, lines: rows, audio, drawing, comments, seconds, pps, step, grid, selectedId, solo, statusOf, recordingFrom, pending, empty, onSelect, onChange, onSolo, onEdit }: {
   engine: Engine;
-  tracks: Track[];
+  // The clips of the song, line by line
+  lines: Track[][];
   audio: AudioMap;
+  // Whether clicking on a clip draws its volume line
+  drawing: boolean;
   // Comments in the order of their moment in the song
   comments: StudioComment[];
   // How many seconds of timeline to draw
@@ -141,8 +144,10 @@ export function Timeline({ engine, tracks, audio, comments, seconds, pps, step, 
     <div ref={scroller} className="flex-1 min-w-0 overflow-auto overscroll-contain bg-sheet">
       <Ruler engine={engine} seconds={seconds} pps={pps} step={step} grid={grid} comments={comments} />
       <div style={{ "--grid": lines.backgroundImage } as React.CSSProperties}>
-        {tracks.map((track, i) => (
-          <Lane key={track.id} engine={engine} track={track} index={i} audio={audio[track.url]} width={width} pps={pps} step={step} selected={track.id === selectedId} soloed={solo.has(track.id)} status={statusOf(track.id)} onSelect={onSelect} onChange={onChange} onSolo={onSolo} onEdit={onEdit} onSeek={seek} />
+        {rows.map((clips, i) => (
+          <Lane key={clips[0].id} engine={engine} clips={clips} index={i} audio={audio} width={width} pps={pps} step={step} drawing={drawing}
+            selectedId={clips.some((clip) => clip.id === selectedId) ? selectedId : null} soloed={solo.has(clips[0].id)} status={clips.map((clip) => statusOf(clip.id)).find(Boolean)}
+            onSelect={onSelect} onChange={onChange} onSolo={onSolo} onEdit={onEdit} onSeek={seek} />
         ))}
         {recordingFrom !== null && (
           <Row width={width} pps={pps} head={<div className="h-full flex items-center gap-2 px-4"><span className="rec-dot shrink-0 mx-2" /><span className="mono text-record">Recording</span></div>}>
@@ -151,7 +156,7 @@ export function Timeline({ engine, tracks, audio, comments, seconds, pps, step, 
         )}
         {pending && <Row width={width} pps={pps} head={<div className="h-full flex items-center px-4"><span role="status" className="mono text-muted">{pending}</span></div>} />}
       </div>
-      {!tracks.length && recordingFrom === null && !pending && <div className="sticky left-0 p-4 md:p-8">{empty}</div>}
+      {!rows.length && recordingFrom === null && !pending && <div className="sticky left-0 p-4 md:p-8">{empty}</div>}
     </div>
   );
 }

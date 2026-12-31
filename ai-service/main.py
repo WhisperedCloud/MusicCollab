@@ -1,6 +1,10 @@
 """The audio clean-up service for CollabMusic.
 
-Two jobs, both done on the frequency picture of the sound (a short-time Fourier transform):
+Five jobs, all done on the frequency picture of the sound (a Fourier transform):
+
+- hum_removal: finds the mains hum (50 or 60 Hz and its overtones) and cuts a very narrow slot at each one.
+- speed: makes a recording faster or slower without changing its pitch.
+- pitch: moves a recording up or down by semitones without changing its length.
 
 - noise_cleaning: learns the steady noise under a recording (hiss, room tone) and turns it down.
   A held note or a mains hum is a narrow peak, not hiss, and is left alone.
@@ -73,8 +77,8 @@ def stft(signal):
     return np.fft.rfft(padded[index] * WINDOW, axis=1)
 
 
-def istft(spectrum, length):
-    """Sound again, from its frequency picture."""
+def istft(spectrum, length, skip=FRAME):
+    """Sound again, from its frequency picture. `skip` is the silence stft() put in front."""
     frames = np.fft.irfft(spectrum, n=FRAME, axis=1).astype(np.float32) * WINDOW
     out = np.zeros(FRAME + HOP * (len(frames) - 1), np.float32)
     weight = np.zeros_like(out)
@@ -82,7 +86,8 @@ def istft(spectrum, length):
         out[i * HOP:i * HOP + FRAME] += frame
         weight[i * HOP:i * HOP + FRAME] += WINDOW ** 2
     out /= np.maximum(weight, 1e-6)
-    return out[FRAME:FRAME + length]
+    out = out[skip:skip + length]
+    return out if len(out) == length else np.pad(out, (0, length - len(out)))
 
 
 def smooth(values, size, axis):
@@ -91,7 +96,7 @@ def smooth(values, size, axis):
     return np.apply_along_axis(lambda row: np.convolve(row, kernel, mode="same"), axis, values)
 
 
-def clean_noise(audio, rate):
+def clean_noise(audio, rate, amount=0):
     """Turns down the steady noise under a recording by up to 18 dB and leaves the notes alone."""
     cleaned = []
     for channel in audio:
@@ -159,7 +164,7 @@ def remove_vocals_model(audio, rate):
     return kept.mean(0, keepdims=True) if audio.shape[0] == 1 else kept
 
 
-def remove_vocals(audio, rate):
+def remove_vocals(audio, rate, amount=0):
     """The model first. The middle-of-the-stereo method only when the model is not there."""
     try:
         return remove_vocals_model(audio, rate)
@@ -192,7 +197,152 @@ def remove_vocals_centre(audio, rate):
     return np.stack([istft(L - take * middle, len(left)), istft(R - take * middle, len(right))])
 
 
-TASKS = {"vocal_removal": remove_vocals, "noise_cleaning": clean_noise}
+def hum_strength(audio, rate):
+    """How far a steady tone stands above its surroundings at each candidate mains frequency.
+
+    Returns the best (score, exact base frequency). Hum is often loudest on its second or third overtone.
+    A hum is there from the first second to the last and sits exactly on its frequency; a bass note is neither,
+    so the score is the weakest of three stretches of the recording, and the peak must lie inside a narrow window."""
+    size = 1 << 16
+    mono = audio.mean(0)[:rate * 120]
+    if len(mono) < size * 2:
+        mono = np.pad(mono, (0, size * 2 - len(mono)))
+    window = np.hanning(size).astype(np.float32)
+    frames = np.stack([np.abs(np.fft.rfft(mono[at:at + size] * window)) ** 2 for at in range(0, len(mono) - size + 1, size // 2)])
+    power = frames.mean(0)
+    thirds = [part.mean(0) for part in np.array_split(frames, min(3, len(frames)))]
+    width = rate / size
+    total = float(power.sum())
+    best = (0.0, 0.0)
+    for base in (50.0, 60.0):
+        for overtone in (1, 2, 3):
+            centre = base * overtone
+            low, high = int(round((centre - 0.8 * overtone) / width)), int(round((centre + 0.8 * overtone) / width))
+            peak = int(np.argmax(power[low:high + 1])) + low
+            # A peak on the edge of the window is the skirt of a note next door
+            if peak in (low, high):
+                continue
+            # A hum too faint to hear is not worth cutting. In a very clean recording, the tiny leftovers of the
+            # arithmetic can stand far above their near-silent surroundings and look like one.
+            if power[peak - 1:peak + 2].sum() < 1e-7 * total:
+                continue
+            around = np.r_[int((centre - 18) / width):int((centre - 4) / width), int((centre + 4) / width):int((centre + 18) / width)]
+            score = min(float(part[peak - 1:peak + 2].max() / max(float(np.median(part[around])), 1e-20)) for part in thirds)
+            if score > best[0]:
+                # The true top lies between two measured points: a curve through three of them finds it
+                left, top, right = np.log(power[peak - 1:peak + 2] + 1e-30)
+                shift = 0.5 * (left - right) / (left - 2 * top + right) if left - 2 * top + right else 0.0
+                best = (score, (peak + shift) * width / overtone)
+    return best
+
+
+def remove_hum(audio, rate, amount=0):
+    """Cuts the mains hum and its overtones out of a recording. Returns None when there is no hum to find."""
+    score, base = hum_strength(audio, rate)
+    # A real hum stands many times above the sound around it. A bass note does not sit still on 50 or 60 Hz.
+    if score < 12:
+        return None
+    # Long slices give slots about a third of a hertz wide, so the notes next to the hum are not touched
+    size = 1 << 18
+    hop = size // 2
+    window = np.sin(np.pi * (np.arange(size) + 0.5) / size).astype(np.float32)
+    frequencies = np.fft.rfftfreq(size, 1.0 / rate)
+    keep = np.ones(len(frequencies), np.float32)
+    overtone = 1
+    while base * overtone < min(2000, rate / 2 - 50):
+        centre = base * overtone
+        # Overtones drift more than the base, so their slots are a little wider
+        half = 0.5 + 0.004 * centre
+        keep *= np.clip(np.abs(frequencies - centre) / half, 0.0, 1.0) ** 2
+        overtone += 1
+    cleaned = []
+    for channel in audio:
+        padded = np.concatenate([np.zeros(hop, np.float32), channel, np.zeros(size, np.float32)])
+        out = np.zeros_like(padded)
+        for at in range(0, len(padded) - size + 1, hop):
+            out[at:at + size] += np.fft.irfft(np.fft.rfft(padded[at:at + size] * window) * keep, n=size).astype(np.float32) * window
+        cleaned.append(out[hop:hop + len(channel)])
+    return np.stack(cleaned)
+
+
+def stretch(channel, speed):
+    """One channel played `speed` times as fast at the same pitch (a phase vocoder with locked phases).
+
+    Each slice of the result is built around the loudest frequencies of the moment. Their phases are carried
+    forward from the slice before; every other frequency keeps the phase it had next to its peak in the
+    recording, which keeps notes solid. Where a sound starts out of silence, its phases are taken fresh."""
+    spectrum = stft(channel)
+    loudness, angle = np.abs(spectrum), np.angle(spectrum)
+    bins = spectrum.shape[1]
+    # How far each frequency's phase turns from one slice to the next when it holds still
+    turn = 2 * np.pi * HOP * np.arange(bins) / FRAME
+    steps = np.arange(0, len(spectrum) - 1, speed)
+    out = np.empty((len(steps), bins), np.complex64)
+    phase = angle[0].copy()
+    edge = np.pad(loudness, ((0, 0), (2, 2)))
+    for i, step in enumerate(steps):
+        at = int(step)
+        part = step - at
+        mixed = (1 - part) * loudness[at] + part * loudness[at + 1]
+        near = at if part < 0.5 else at + 1
+        padded = edge[near]
+        centre = padded[2:-2]
+        peaks = np.flatnonzero((centre > padded[:-4]) & (centre > padded[1:-3]) & (centre >= padded[3:-1]) & (centre >= padded[4:]))
+        if i == 0 or len(peaks) == 0:
+            phase = angle[near].copy()
+        else:
+            drift = angle[at + 1, peaks] - angle[at, peaks] - turn[peaks]
+            drift -= 2 * np.pi * np.round(drift / (2 * np.pi))
+            carried = phase[peaks] + turn[peaks] + drift
+            # A peak that was not there one slice earlier has no past to carry on from
+            fresh = loudness[at, peaks] < 0.25 * loudness[at + 1, peaks]
+            carried = np.where(fresh, angle[near, peaks], carried)
+            # Every frequency belongs to the peak nearest to it
+            owner = np.searchsorted((peaks[1:] + peaks[:-1]) / 2, np.arange(bins))
+            phase = carried[owner] + angle[near] - angle[near, peaks][owner]
+        out[i] = mixed * np.exp(1j * phase)
+    return istft(out, int(round(len(channel) / speed)), skip=int(round(FRAME / 2 + FRAME / (2 * speed))))
+
+
+def change_speed(audio, rate, amount=1.0):
+    """Faster or slower, from half speed to double, at the same pitch."""
+    speed = float(amount)
+    if not 0.5 <= speed <= 2.0:
+        raise HTTPException(400, "Choose a speed between half and double.")
+    return np.stack([stretch(channel, speed) for channel in audio])
+
+
+def resample(audio, ratio, length):
+    """Every channel read `ratio` times as fast, which also moves its pitch. The result is `length` samples long."""
+    try:
+        import torch
+        from fractions import Fraction
+        from torchaudio.functional import resample as torch_resample
+        fraction = Fraction(ratio).limit_denominator(400)
+        out = torch_resample(torch.from_numpy(np.ascontiguousarray(audio)), fraction.numerator, fraction.denominator).numpy()
+    except ImportError:
+        # Without the model's libraries: straight lines between samples. A little duller, still in tune.
+        at = np.arange(int(audio.shape[1] / ratio)) * ratio
+        out = np.stack([np.interp(at, np.arange(audio.shape[1]), channel).astype(np.float32) for channel in audio])
+    return out[:, :length] if out.shape[1] >= length else np.pad(out, ((0, 0), (0, length - out.shape[1])))
+
+
+def change_pitch(audio, rate, amount=0.0):
+    """Up or down by semitones, at the same length: stretched first, then read faster or slower."""
+    semitones = float(amount)
+    if not -12 <= semitones <= 12 or semitones == 0:
+        raise HTTPException(400, "Choose a pitch change of up to twelve semitones up or down.")
+    ratio = 2 ** (semitones / 12)
+    longer = np.stack([stretch(channel, 1 / ratio) for channel in audio])
+    return resample(longer, ratio, audio.shape[1])
+
+
+TASKS = {"vocal_removal": remove_vocals, "noise_cleaning": clean_noise, "hum_removal": remove_hum, "speed": change_speed, "pitch": change_pitch}
+# What to say when a job finds nothing it can do
+NOTHING = {
+    "vocal_removal": "The voice-separation model is not installed on this server, so vocals can only be removed from a stereo recording. This one is mono.",
+    "hum_removal": "No mains hum was found in this recording, so nothing was changed.",
+}
 
 
 def sweep():
@@ -200,7 +350,7 @@ def sweep():
     now = time.time()
     for name in os.listdir(UPLOAD_DIR):
         # Only files this service names itself
-        if not name.startswith(("in_", "vocal_removal_", "noise_cleaning_")):
+        if not name.startswith(("in_", *(f"{task}_" for task in TASKS))):
             continue
         path = os.path.join(UPLOAD_DIR, name)
         try:
@@ -212,7 +362,7 @@ def sweep():
 
 # A plain function, so that FastAPI runs each job on its own worker and the service keeps answering
 @app.post("/api/ai/process")
-def process_audio(file: UploadFile = File(...), task: str = Form(...)):
+def process_audio(file: UploadFile = File(...), task: str = Form(...), amount: float = Form(0)):
     if task not in TASKS:
         raise HTTPException(400, "This clean-up is not known.")
     sweep()
@@ -234,9 +384,9 @@ def process_audio(file: UploadFile = File(...), task: str = Form(...)):
             raise HTTPException(400, "This audio could not be read.")
         if audio.shape[1] < FRAME:
             raise HTTPException(400, "This clip is too short to clean up.")
-        result = TASKS[task](audio, rate)
+        result = TASKS[task](audio, rate, amount)
         if result is None:
-            raise HTTPException(422, "The voice-separation model is not installed on this server, so vocals can only be removed from a stereo recording. This one is mono.")
+            raise HTTPException(422, NOTHING.get(task, "This recording could not be changed."))
         write_wav(os.path.join(UPLOAD_DIR, output_name), result, rate)
     finally:
         if os.path.exists(temp_input):

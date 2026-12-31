@@ -10,7 +10,7 @@ The goal, the features and the plan are in [PROJECT.md](PROJECT.md). The site pl
 | --- | --- | --- | --- |
 | Site | `/` | Next.js. The public pages, the community and the studio. | http://localhost:3000 |
 | App server | `server/` | Express, Prisma and Socket.io. Accounts, songs, tracks, chat, live changes, uploaded audio. | http://localhost:4000 |
-| Audio clean-up | `ai-service/` | FastAPI, NumPy and the Demucs model. Noise reduction and vocal removal. | http://localhost:8000 |
+| Audio clean-up | `ai-service/` | FastAPI, NumPy and the Demucs model. Noise reduction, hum removal, vocal removal, and speed and pitch changes. | http://localhost:8000 |
 
 ## Run it on your computer
 

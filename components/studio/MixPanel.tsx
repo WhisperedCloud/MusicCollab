@@ -68,9 +68,11 @@ function Overview({ engine, tracks, solo, onSelect, onChange, onSolo }: { engine
 }
 
 // The mixer. With a track selected it shows that track's whole channel; with none, every track's volume.
-export function MixPanel({ engine, tracks, selectedId, onSelect, onChange, onSolo }: {
+export function MixPanel({ engine, tracks, leads, selectedId, onSelect, onChange, onSolo }: {
   engine: Engine;
   tracks: Track[];
+  // The first clip of every line: the mixer has one channel for each line
+  leads: Track[];
   selectedId: string | null;
   onSelect: (trackId: string | null) => void;
   onChange: (trackId: string, updates: TrackUpdate) => void;
@@ -85,9 +87,9 @@ export function MixPanel({ engine, tracks, selectedId, onSelect, onChange, onSol
         <div className="px-5 py-4 border-b border-rule">
           <p className="mono text-muted mb-2">Mix level</p>
           <Meter engine={engine} />
-          <p className="hint">Choose a track to shape its tone, space and fades. A limiter on the whole mix keeps loud parts from distorting.</p>
+          <p className="hint">Choose a line to shape its tone, space and fades. A limiter on the whole mix keeps loud parts from distorting.</p>
         </div>
-        <Overview engine={engine} tracks={tracks} solo={solo} onSelect={onSelect} onChange={onChange} onSolo={onSolo} />
+        <Overview engine={engine} tracks={leads} solo={solo} onSelect={onSelect} onChange={onChange} onSolo={onSolo} />
       </div>
     );
   }
@@ -137,7 +139,7 @@ export function MixPanel({ engine, tracks, selectedId, onSelect, onChange, onSol
       </section>
 
       <section aria-label="Fades" className="px-5 py-4 space-y-4">
-        <p className="mono text-muted">Fades</p>
+        <p className="mono text-muted">Fades of the selected clip</p>
         <Control id="mix-fade-in" label="Fade in" value={Math.min(track.fadeIn, longestFade)} min={0} max={longestFade} step={0.1} rest={0} text={secondsText(track.fadeIn)} onChange={(fadeIn) => set({ fadeIn })} />
         <Control id="mix-fade-out" label="Fade out" value={Math.min(track.fadeOut, longestFade)} min={0} max={longestFade} step={0.1} rest={0} text={secondsText(track.fadeOut)} onChange={(fadeOut) => set({ fadeOut })} />
       </section>

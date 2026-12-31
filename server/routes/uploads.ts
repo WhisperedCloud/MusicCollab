@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import path from 'path';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma/client';
 import fs from 'fs';
 import { canAccessProject, currentUser, requireAuth } from '../middleware/auth';
@@ -81,7 +82,7 @@ const LIMITS: Record<string, [number, number]> = {
 
 // Reads the track settings out of a request. Returns null when one of them is not acceptable.
 const trackSettings = (body: Record<string, unknown>) => {
-  const data: Record<string, number | string | boolean | null> = {};
+  const data: Record<string, number | string | boolean | null> & { envelope?: [number, number][] | typeof Prisma.DbNull } = {};
   for (const [key, [low, high]] of Object.entries(LIMITS)) {
     const value = body[key];
     if (value === undefined) continue;
@@ -92,6 +93,25 @@ const trackSettings = (body: Record<string, unknown>) => {
   if (body.isMuted !== undefined) {
     if (typeof body.isMuted !== 'boolean') return null;
     data.isMuted = body.isMuted;
+  }
+  // The line a clip sits on: a short key shared by the clips of that line, or null for a line of its own
+  if (body.lane !== undefined) {
+    if (body.lane !== null && (typeof body.lane !== 'string' || !/^[\w-]{1,40}$/.test(body.lane))) return null;
+    data.lane = body.lane;
+  }
+  // Volume points along the clip: up to 64 pairs of [second, level], kept in order of time
+  if (body.envelope !== undefined) {
+    const points = body.envelope;
+    if (points === null || (Array.isArray(points) && points.length === 0)) data.envelope = Prisma.DbNull;
+    else {
+      if (!Array.isArray(points) || points.length > 64) return null;
+      const clean: [number, number][] = [];
+      for (const point of points) {
+        if (!Array.isArray(point) || point.length !== 2 || !point.every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
+        clean.push([Math.min(36000, Math.max(0, point[0])), Math.min(2, Math.max(0, point[1]))]);
+      }
+      data.envelope = clean.sort((a, b) => a[0] - b[0]);
+    }
   }
   if (body.name !== undefined) {
     if (typeof body.name !== 'string' || !body.name.trim()) return null;
