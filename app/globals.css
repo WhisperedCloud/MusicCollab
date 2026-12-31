@@ -127,6 +127,17 @@ dialog::backdrop { background: rgb(23 23 26 / 0.4); }
 .draw { animation: draw 0.6s cubic-bezier(0.3, 0, 0.2, 1) both; }
 @keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
+/* The hero's track sheet: recorded parts play through, slowly, and start again after a rest */
+.played { animation: played 10s linear 1s infinite both; }
+@keyframes played { 0% { clip-path: inset(0 100% 0 0); } 78%, 100% { clip-path: inset(0); } }
+/* The open line: its dashes drift, as if waiting for someone */
+.dash-drift { background: repeating-linear-gradient(to right, var(--record) 0 4px, transparent 4px 8px); animation: drift 1.6s linear infinite; }
+@keyframes drift { to { background-position: 8px 0; } }
+/* A part being recorded: its sound is drawn as it is played */
+.draw-slow { animation: draw 3.4s linear both; }
+.fade-in { animation: fade-in 0.5s ease both; }
+@keyframes fade-in { from { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

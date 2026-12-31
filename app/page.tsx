@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import PublicNav, { PublicFooter } from "@/components/PublicNav";
-import { TrackSheet } from "@/components/TrackSheet";
+import { HeroSheet } from "@/components/home/HeroSheet";
 
 // Every line on this page comes from PROJECT.md. There are no clients yet, so there are no quotes, logos or numbers.
 // The two halves of the product, written like the lines of a track sheet: a name, then what it does
@@ -63,8 +63,7 @@ export default function HomePage() {
             </p>
           </div>
           <figure className="col-span-4 md:col-span-12 lg:col-span-6 lg:mt-14 rise" style={{ "--i": 4 } as React.CSSProperties}>
-            <TrackSheet title="Example song" meta="92 BPM" lines={[{ part: "Guitar", state: "recorded" }, { part: "Drums", state: "recorded" }, { part: "Voice", state: "open", note: "Needs a singer" }, { part: "Bass", state: "blank" }]} />
-            <figcaption className="mono text-muted mt-3">Example of a song in progress</figcaption>
+            <HeroSheet />
           </figure>
         </section>
 
