@@ -176,41 +176,42 @@ export function SongCard({ song, onChanged }: { song: Song; onChanged: () => voi
         <Cover id={song.id} className="w-16 h-16 shrink-0" />
         <div className="min-w-0 flex-1">
           <h2 className="font-serif text-xl leading-tight break-words"><Link href={`/songs/${song.id}`} className="hover:underline underline-offset-4">{song.title}</Link></h2>
-          <p className="mono text-muted mt-1.5">
-            <time dateTime={song.createdAt}>{timeAgo(song.createdAt)}</time>
+          <p className="t-small text-muted mt-1.5">
+            Published by <Link href={`/community/people/${song.author.userId}`} className="text-ink font-medium hover:underline underline-offset-4">{song.author.displayName}</Link>
+            {" · "}<time dateTime={song.createdAt}>{timeAgo(song.createdAt)}</time>
             {song.genre && <> · {song.genre}</>}
           </p>
         </div>
-        <button type="button" className="icon-btn !text-ink border border-ink" aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`} onClick={() => toggle(songTrack(song))}>
-          {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+        <button type="button" className="btn btn-quiet shrink-0" aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`} onClick={() => toggle(songTrack(song))}>
+          {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+          <span className="max-sm:hidden">{isPlaying ? "Pause" : "Play"}</span>
         </button>
       </div>
 
-      <div className="mt-3 sm:mt-1 sm:ml-20">
-        <PersonLink person={song.author} detail={song.author.instruments.join(", ") || undefined} />
-        {song.description && <p className="mt-3 whitespace-pre-line break-words max-w-[38rem]">{song.description}</p>}
+      <div className="mt-3 sm:-mt-1 sm:ml-20">
+        {song.description && <p className="whitespace-pre-line break-words max-w-[38rem]">{song.description}</p>}
         {song.credits.length > 0 && (
-          <div className="mt-4 max-w-[38rem]">
-            <h3 className="mono text-muted">Credits</h3>
-            <ul className="mt-1 border-t border-rule">
-              {song.credits.map((credit) => (
-                <li key={credit.user.userId} className="flex items-baseline justify-between gap-4 py-2 border-b border-rule">
-                  <Link href={`/community/people/${credit.user.userId}`} className="font-medium hover:underline underline-offset-4 break-words min-w-0">{credit.user.displayName}</Link>
-                  <span className="mono text-muted text-right break-words min-w-0">{credit.role || "Musician"}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <p className="t-small text-muted mt-2 max-w-[38rem] break-words">
+            <span className="sr-only">Credits: </span>Played by{" "}
+            {song.credits.map((credit, i) => (
+              <span key={credit.user.userId}>
+                {i > 0 && ", "}
+                <Link href={`/community/people/${credit.user.userId}`} className="text-ink hover:underline underline-offset-4">{credit.user.displayName}</Link>
+                {credit.role && <> ({credit.role.toLowerCase()})</>}
+              </span>
+            ))}
+          </p>
         )}
 
-        <div className="mt-3 -ml-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="mt-1 -ml-2 flex flex-wrap items-center gap-x-3">
           <button type="button" className="inline-flex items-center gap-2 min-h-11 px-2 rounded-[3px] hover:bg-ink/5 disabled:opacity-40" aria-pressed={liked} aria-label={`${liked ? "Unlike" : "Like"} ${song.title}. Likes: ${likes}`} disabled={busy === "like"} onClick={like}>
             <Heart size={18} fill={liked ? "currentColor" : "none"} />
-            <span className="num">{likes}</span>
+            <span>{liked ? "Liked" : "Like"}</span>
+            <span className="num text-muted">{likes}</span>
           </button>
           <button type="button" className="inline-flex items-center gap-2 min-h-11 px-2 rounded-[3px] hover:bg-ink/5" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span className="link">{open ? "Hide comments" : "Comments"}</span>
-            <span className="num">{comments}</span>
+            <span className="num text-muted">{comments}</span>
           </button>
           <CopyLink path={`/songs/${song.id}`} className="link inline-flex items-center min-h-11 px-2" />
           {credited && <span className="ml-auto pl-2"><Confirm label="Remove my credit" question="Take your name off this song?" yes="Remove" busy={busy === "credit"} onConfirm={uncredit} /></span>}

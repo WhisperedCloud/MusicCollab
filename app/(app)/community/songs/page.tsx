@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Dropdown } from "@/components/Dropdown";
+import { SectionHead } from "@/components/people/SectionHead";
 import { Empty, ErrorNote, Loading, PageHead } from "@/components/ui";
 import { SongCard } from "@/components/community/SongCard";
 import { apiJson } from "@/lib/api";
@@ -84,24 +86,30 @@ function PublishForm({ onPublished, onCancel }: { onPublished: () => void; onCan
 
 // The feed of published songs, newest first, with a filter for people I follow
 export default function SongsPage() {
-  const [following, setFollowing] = useState(false);
+  const [from, setFrom] = useState("");
+  const [genre, setGenre] = useState("");
+  const following = !!from;
+  const filtered = following || !!genre;
+  const query = new URLSearchParams({ ...(following && { following: "1" }), ...(genre && { genre }) }).toString();
   const [formOpen, setFormOpen] = useState(false);
   const [note, setNote] = useState("");
-  const { data, error, loading, reload } = useCommunity<Song[]>(following ? "/songs?following=1" : "/songs");
+  const { data, error, loading, reload } = useCommunity<Song[]>(`/songs${query ? `?${query}` : ""}`);
 
   return (
     <>
-      <PageHead title="Published songs" lead="Finished songs from the community. Play one, like it, or leave a comment.">
+      <PageHead title="Published songs" lead="Finished songs from the community. Each one was made in the studio and published by its owner.">
         {!formOpen && <button type="button" className="btn max-sm:w-full" onClick={() => { setNote(""); setFormOpen(true); }}>Publish a song</button>}
       </PageHead>
 
       {formOpen && <PublishForm onCancel={() => setFormOpen(false)} onPublished={() => { setFormOpen(false); setNote("Published. Your song is in the list."); reload(); }} />}
       <p role="status" className={note ? "mb-8 px-4 py-3 border border-ink bg-sheet font-medium" : "sr-only"}>{note}</p>
 
-      <label className="flex items-center gap-3 min-h-11 pb-3 border-b border-ink cursor-pointer">
-        <input type="checkbox" className="w-5 h-5 accent-ink" checked={following} onChange={(e) => setFollowing(e.target.checked)} />
-        <span className="font-medium">Only people I follow</span>
-      </label>
+      <SectionHead title={filtered ? "Matching songs" : "All songs"} lead="Newest first. Press play to listen, like a song, or open its comments.">
+        <div className="grid grid-cols-2 gap-3 md:w-[26rem]">
+          <Dropdown label="From" any="Everyone" options={["People I follow"]} value={from} onChange={setFrom} />
+          <Dropdown label="Genre" any="Any genre" options={GENRES} value={genre} onChange={setGenre} />
+        </div>
+      </SectionHead>
 
       {loading ? <Loading /> : error ? <div className="mt-6"><ErrorNote message={error} retry={reload} /></div> : data && data.length > 0 ? (
         <div>
@@ -111,10 +119,10 @@ export default function SongsPage() {
             </div>
           ))}
         </div>
-      ) : following ? (
+      ) : filtered ? (
         <div className="mt-6">
-          <Empty title="No songs from people you follow yet.">
-            <button type="button" className="btn btn-quiet" onClick={() => setFollowing(false)}>Show all songs</button>
+          <Empty title="No songs match. Try fewer filters.">
+            <button type="button" className="btn btn-quiet" onClick={() => { setFrom(""); setGenre(""); }}>Show all songs</button>
           </Empty>
         </div>
       ) : (

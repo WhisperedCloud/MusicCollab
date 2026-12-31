@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Dropdown } from "@/components/Dropdown";
+import { SectionHead } from "@/components/people/SectionHead";
 import { ChipSelect, Empty, ErrorNote, Loading, PageHead, PersonLink } from "@/components/ui";
 import { PostCard } from "@/components/community/PostCard";
 import { Confirm } from "@/components/community/SongCard";
@@ -12,6 +14,11 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { timeAgo } from "@/lib/format";
 
 const MAX_TAGS = 10;
+const STEPS = [
+  ["Post what your song needs", "Pick one of your songs and say which part is missing."],
+  ["Musicians ask to join", "Each request comes with a short message. Listen to their songs first."],
+  ["Accept one", "They join the song and can record their part in the studio."],
+];
 
 interface Project {
   id: string;
@@ -173,8 +180,8 @@ function Requests() {
   const [note, setNote] = useState("");
 
   return (
-    <section aria-labelledby="requests-title" className="mb-12">
-      <h2 id="requests-title" className="t-h3 pb-3 border-b border-ink">Asking to join your songs</h2>
+    <section aria-label="Requests to join your songs">
+      <SectionHead title="Requests to join your songs" note={data && data.length > 0 ? `${data.length} waiting` : undefined} lead="When a musician asks to join one of your posts, it shows here. Accept, and they can open the song in the studio." />
       <p role="status" className={note ? "py-3 border-b border-rule font-medium" : "sr-only"}>{note}</p>
       {loading && !data ? <Loading /> : error ? <div className="mt-4"><ErrorNote message={error} retry={reload} /></div> : data && data.length > 0 ? (
         <ul>
@@ -183,7 +190,7 @@ function Requests() {
           ))}
         </ul>
       ) : (
-        <p className="py-5 text-muted border-b border-rule">No requests yet.</p>
+        <p className="py-5 text-muted border-b border-rule">Nobody is waiting for an answer.</p>
       )}
     </section>
   );
@@ -199,7 +206,15 @@ function Collabs() {
   const [note, setNote] = useState("");
   const query = new URLSearchParams({ ...(role && { role }), ...(genre && { genre }) }).toString();
   const { data, error, loading, reload } = useCommunity<CollabPost[]>(`/posts${query ? `?${query}` : ""}`);
+  const { user } = useAuth();
   const filtered = !!(role || genre);
+  const yours = data?.filter((post) => post.authorId === user?.id) ?? [];
+  const others = data?.filter((post) => post.authorId !== user?.id) ?? [];
+  const list = (posts: CollabPost[]) => posts.map((post, i) => (
+    <div key={post.id} className="rise" style={{ "--i": Math.min(i, 8) } as React.CSSProperties}>
+      <PostCard post={post} onChanged={reload} />
+    </div>
+  ));
 
   const closeForm = () => {
     setFormOpen(false);
@@ -208,58 +223,58 @@ function Collabs() {
 
   return (
     <>
-      <PageHead title="Songs that need a part" lead="Each post is a song with a part still open. Ask to join the ones you could play.">
+      <PageHead title="Songs that need a part" lead="A post says which part a song is missing. Musicians ask to join, and the owner picks one.">
         {!formOpen && <button type="button" className="btn max-sm:w-full" onClick={() => { setNote(""); setFormOpen(true); }}>Post what your song needs</button>}
       </PageHead>
 
       {formOpen && <PostForm preselect={fromProject} onCancel={closeForm} onPosted={() => { closeForm(); setNote("Posted. Your post is in the list."); reload(); }} />}
       <p role="status" className={note ? "mb-8 px-4 py-3 border border-ink bg-sheet font-medium" : "sr-only"}>{note}</p>
 
-      <Requests />
+      <ol aria-label="How it works" className="grid sm:grid-cols-3 gap-x-10 gap-y-4 mb-10">
+        {STEPS.map(([title, text], i) => (
+          <li key={title}>
+            <p className="mono num text-muted">{String(i + 1).padStart(2, "0")}</p>
+            <p className="font-medium mt-1">{title}</p>
+            <p className="t-small text-muted mt-0.5">{text}</p>
+          </li>
+        ))}
+      </ol>
 
-      <section aria-labelledby="posts-title">
-        <div className="pb-4 border-b border-ink flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <h2 id="posts-title" className="t-h3">Open posts</h2>
-          <div className="grid grid-cols-2 gap-3 md:w-[24rem]">
-            <div>
-              <label htmlFor="filter-role" className="label">Part</label>
-              <select id="filter-role" className="field" value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="">Any part</option>
-                {INSTRUMENTS.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="filter-genre" className="label">Genre</label>
-              <select id="filter-genre" className="field" value={genre} onChange={(e) => setGenre(e.target.value)}>
-                <option value="">Any genre</option>
-                {GENRES.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </div>
-          </div>
-        </div>
+      <div className="flex flex-col gap-12">
+        <Requests />
 
-        {loading ? <Loading /> : error ? <div className="mt-6"><ErrorNote message={error} retry={reload} /></div> : data && data.length > 0 ? (
-          <div>
-            {data.map((post, i) => (
-              <div key={post.id} className="rise" style={{ "--i": Math.min(i, 8) } as React.CSSProperties}>
-                <PostCard post={post} onChanged={reload} />
-              </div>
-            ))}
-          </div>
-        ) : filtered ? (
-          <div className="mt-6">
-            <Empty title="No posts match. Try fewer filters.">
-              <button type="button" className="btn btn-quiet" onClick={() => { setRole(""); setGenre(""); }}>Clear filters</button>
-            </Empty>
-          </div>
-        ) : (
-          <div className="mt-6">
-            <Empty title="No open posts yet. Post what your song needs.">
-              <button type="button" className="btn" onClick={() => setFormOpen(true)}>Post what your song needs</button>
-            </Empty>
-          </div>
+        {yours.length > 0 && (
+          <section aria-label="Your posts">
+            <SectionHead title="Your posts" lead="Posts you made for your own songs. Close one when its part is filled." />
+            <div>{list(yours)}</div>
+          </section>
         )}
-      </section>
+
+        <section aria-label="Posts from other musicians">
+          <SectionHead title="Posts from other musicians" lead="Songs with a part still open. Choose the part you play, then ask to join.">
+            <div className="grid grid-cols-2 gap-3 md:w-[26rem]">
+              <Dropdown label="Part" any="Any part" options={INSTRUMENTS} value={role} onChange={setRole} />
+              <Dropdown label="Genre" any="Any genre" options={GENRES} value={genre} onChange={setGenre} />
+            </div>
+          </SectionHead>
+
+          {loading ? <Loading /> : error ? <div className="mt-6"><ErrorNote message={error} retry={reload} /></div> : others.length > 0 ? (
+            <div>{list(others)}</div>
+          ) : filtered ? (
+            <div className="mt-6">
+              <Empty title="No posts match. Try fewer filters.">
+                <button type="button" className="btn btn-quiet" onClick={() => { setRole(""); setGenre(""); }}>Clear filters</button>
+              </Empty>
+            </div>
+          ) : (
+            <div className="mt-6">
+              <Empty title="No open posts from other musicians yet.">
+                <button type="button" className="btn" onClick={() => setFormOpen(true)}>Post what your song needs</button>
+              </Empty>
+            </div>
+          )}
+        </section>
+      </div>
     </>
   );
 }

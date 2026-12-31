@@ -43,12 +43,12 @@ export default function PublicNav() {
 export function PublicFooter() {
   return (
     <footer className="border-t border-ink mt-auto">
-      <div className="page py-10 grid12 gap-y-6">
+      <div className="page py-10 grid12 gap-y-6 md:items-center">
         <div className="col-span-4 md:col-span-6">
           <Logo />
           <p className="text-muted mt-3 max-w-[22rem]">An online community and studio for musicians.</p>
         </div>
-        <nav aria-label="Footer" className="col-span-4 md:col-span-6 flex flex-wrap md:justify-end items-start gap-x-6 gap-y-2">
+        <nav aria-label="Footer" className="col-span-4 md:col-span-6 flex flex-wrap md:justify-end items-center gap-x-6 gap-y-2">
           <Link href="/#how" className="link">How it works</Link>
           <Link href="/tools" className="link">The studio</Link>
           <Link href="/plans" className="link">Plans</Link>

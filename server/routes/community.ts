@@ -421,9 +421,11 @@ router.param('songId', async (req, res, next, songId) => {
 
 router.get('/songs', async (req, res) => {
   const me = myId(res);
+  const genre = text(req.query.genre, 30);
   res.json(await prisma.song.findMany({
     where: {
       authorId: { notIn: await hiddenIds(me) },
+      ...(genre && { genre }),
       ...(req.query.following && { author: { followers: { some: { followerId: me } } } })
     },
     include: songView(me),

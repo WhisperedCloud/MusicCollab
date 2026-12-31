@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Dropdown } from "@/components/Dropdown";
 import { PostCard } from "@/components/community/PostCard";
 import { SongCard } from "@/components/community/SongCard";
-import { PersonRow } from "@/components/people/PersonRow";
 import { SectionHead } from "@/components/people/SectionHead";
-import { Cover, Empty, ErrorNote, Loading, PageHead } from "@/components/ui";
+import { Cover, Empty, ErrorNote, Loading, PageHead, PersonLink } from "@/components/ui";
 import { apiJson } from "@/lib/api";
-import { errorText, useCommunity, type Feed, type Profile } from "@/lib/community";
+import { GENRES, INSTRUMENTS, errorText, useCommunity, type Feed, type Profile } from "@/lib/community";
 import { timeAgo } from "@/lib/format";
 
 // One item of GET /projects: a song the member owns or has joined
@@ -85,42 +85,61 @@ function YourSong() {
 // What is new in the community: posts that need a part, published songs and musicians
 function FeedSections() {
   const { data, error, loading, reload } = useCommunity<Feed>("/feed");
+  const [role, setRole] = useState("");
+  const [genre, setGenre] = useState("");
 
   if (error) return <ErrorNote message={error} retry={reload} />;
   if (loading || !data) return <Loading />;
 
+  const posts = data.posts.filter((post) => (!role || post.roles.includes(role)) && (!genre || post.genres.includes(genre)));
+
   return (
-    <div className="grid12 gap-y-14">
-      <div className="col-span-4 md:col-span-8 flex flex-col gap-14">
-        <section aria-label="Songs that need a part">
-          <SectionHead title="Songs that need a part" href="/community/collabs" linkLabel="All posts" />
-          {data.posts.length === 0 ? (
-            <div className="mt-5">
-              <Empty title="No open posts yet. Post what your song needs.">
-                <Link href="/community/collabs" className="btn btn-quiet">Go to collaborations</Link>
-              </Empty>
-            </div>
-          ) : (
-            <ul>{data.posts.map((post) => <li key={post.id} className="rise"><PostCard post={post} onChanged={reload} /></li>)}</ul>
-          )}
-        </section>
+    <div className="flex flex-col gap-12">
+      <section aria-label="Songs that need a part">
+        <SectionHead title="Songs that need a part" lead="Songs from other musicians with a part still open. Ask to join one you could play." href="/community/collabs" linkLabel="All posts">
+          <div className="grid grid-cols-2 gap-3 md:w-[22rem]">
+            <Dropdown label="Part" any="Any part" options={INSTRUMENTS} value={role} onChange={setRole} />
+            <Dropdown label="Genre" any="Any genre" options={GENRES} value={genre} onChange={setGenre} />
+          </div>
+        </SectionHead>
+        {data.posts.length === 0 ? (
+          <div className="mt-5">
+            <Empty title="No open posts yet. Post what your song needs.">
+              <Link href="/community/collabs" className="btn btn-quiet">Go to collaborations</Link>
+            </Empty>
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="mt-5">
+            <Empty title="No posts match here. See all posts, or try fewer filters.">
+              <button type="button" className="btn btn-quiet" onClick={() => { setRole(""); setGenre(""); }}>Clear filters</button>
+            </Empty>
+          </div>
+        ) : (
+          <ul>{posts.map((post) => <li key={post.id} className="rise"><PostCard post={post} onChanged={reload} /></li>)}</ul>
+        )}
+      </section>
 
-        <section aria-label="New published songs">
-          <SectionHead title="New published songs" href="/community/songs" linkLabel="All songs" />
-          {data.songs.length === 0 ? (
-            <div className="mt-5"><Empty title="Nothing published yet. Yours could be first." /></div>
-          ) : (
-            <ul>{data.songs.map((song) => <li key={song.id} className="rise"><SongCard song={song} onChanged={reload} /></li>)}</ul>
-          )}
-        </section>
-      </div>
+      <section aria-label="New published songs">
+        <SectionHead title="New published songs" lead="Finished songs the community has published. Press play to listen." href="/community/songs" linkLabel="All songs" />
+        {data.songs.length === 0 ? (
+          <div className="mt-5"><Empty title="Nothing published yet. Yours could be first." /></div>
+        ) : (
+          <ul>{data.songs.map((song) => <li key={song.id} className="rise"><SongCard song={song} onChanged={reload} /></li>)}</ul>
+        )}
+      </section>
 
-      <section aria-label="New people" className="col-span-4 md:col-span-4">
-        <SectionHead title="New people" href="/community/people" linkLabel="Find a musician" />
+      <section aria-label="New people">
+        <SectionHead title="New people" lead="Musicians who joined recently. Open a name to hear what they play." href="/community/people" linkLabel="Find a musician" />
         {data.people.length === 0 ? (
           <p className="text-muted py-5">No new musicians yet.</p>
         ) : (
-          <ul>{data.people.map((person, i) => <PersonRow key={person.userId} person={person} index={i} compact />)}</ul>
+          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10">
+            {data.people.map((person) => (
+              <li key={person.userId} className="rise border-b border-rule py-3 min-w-0">
+                <PersonLink person={person} detail={person.instruments.slice(0, 2).join(", ") || undefined} />
+              </li>
+            ))}
+          </ul>
         )}
       </section>
     </div>
@@ -146,7 +165,7 @@ export default function HomePage() {
       <PageHead title={`Welcome, ${name}`} lead="Your song, and what is new.">
         <Link href="/dashboard" className="btn btn-quiet">All your songs</Link>
       </PageHead>
-      <section aria-label="Your songs" className="mb-14"><YourSong /></section>
+      <section aria-label="Your songs" className="mb-12"><YourSong /></section>
       <FeedSections />
     </>
   );

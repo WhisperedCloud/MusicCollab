@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Closing } from "@/components/home/Closing";
+import { ToolSheet, type ToolGroup } from "@/components/home/ToolSheet";
 import { TryMixer } from "@/components/home/TryMixer";
 import PublicNav, { PublicFooter } from "@/components/PublicNav";
 import { SHORTCUTS } from "@/components/studio/types";
@@ -7,7 +8,7 @@ import { SHORTCUTS } from "@/components/studio/types";
 export const metadata: Metadata = { title: "The studio · CollabMusic", description: "Record, edit and mix a song in your browser: a mixer for every track, editing with undo, a click, a tuner, noise reduction and vocal removal by a trained model." };
 
 // Every tool on this page is in the studio today. Each line says what it does, in plain words.
-const TOOLS: { name: string; lead: string; items: [string, string][] }[] = [
+const TOOLS: ToolGroup[] = [
   {
     name: "Record", lead: "Play a part over the song.",
     items: [
@@ -70,6 +71,15 @@ const TOOLS: { name: string; lead: string; items: [string, string][] }[] = [
 
 const NOT_YET = ["Virtual instruments and MIDI", "Changing the speed or pitch of recorded audio", "Volume changes drawn along a clip", "More than one clip on a line", "Removing mains hum"];
 
+// A shortcut drawn as key caps: "Ctrl or ⌘ + Z" is two keys, "← and →" is two keys, "Alt while dragging" is one key and words
+function Keys({ text }: { text: string }) {
+  const cap = (key: string) => <kbd key={key} className="inline-flex items-center justify-center min-w-8 h-9 px-2 bg-sheet border border-rule-strong border-b-2 border-b-ink rounded-[3px] font-mono text-[0.8125rem] whitespace-nowrap">{key}</kbd>;
+  const word = (w: string, i: number) => <span key={`w${i}`} className="t-small text-muted">{w}</span>;
+  if (text.includes(" and ")) return <>{text.split(" and ").flatMap((key, i) => (i ? [word("and", i), cap(key)] : [cap(key)]))}</>;
+  if (text.includes(" while ")) { const [key, rest] = text.split(" while "); return <>{cap(key)}{word(`while ${rest}`, 0)}</>; }
+  return <>{text.split(" + ").flatMap((key, i) => (i ? [word("+", i), cap(key)] : [cap(key)]))}</>;
+}
+
 export default function ToolsPage() {
   return (
     <>
@@ -93,64 +103,46 @@ export default function ToolsPage() {
           </div>
         </section>
 
-        {TOOLS.map((group, i) => (
-          <section key={group.name} aria-labelledby={`tools-${i}`} className="rule-top">
-            <div className="page section grid12 gap-y-8">
-              <div className="col-span-4 md:col-span-12 lg:col-span-4">
-                <p className="mono num text-muted">{String(i + 1).padStart(2, "0")}</p>
-                <h2 id={`tools-${i}`} className="t-h2 mt-3">{group.name}</h2>
-                <p className="t-lead text-muted mt-3">{group.lead}</p>
+        <section aria-labelledby="tools" className="rule-top">
+          <div className="page section">
+            <div className="grid12 gap-y-4 items-end">
+              <h2 id="tools" className="t-h2 col-span-4 md:col-span-7">Every tool, in the order you use it</h2>
+              <p className="text-muted col-span-4 md:col-span-5">A song goes through six stages. Pick one to see what the studio gives you for it. All of it is in the studio today.</p>
+            </div>
+            <div className="mt-10"><ToolSheet groups={TOOLS} /></div>
+          </div>
+        </section>
+
+        <section aria-labelledby="keys" className="rule-top">
+          <div className="page section">
+            <div className="grid12 gap-y-10 max-md:hidden">
+              <div className="col-span-12 lg:col-span-4">
+                <h2 id="keys" className="t-h2">Hands on the keyboard</h2>
+                <p className="t-lead text-muted mt-3 max-w-[20rem]">Every editing tool has a key, so your hands can stay where they are.</p>
               </div>
-              <dl className="col-span-4 md:col-span-12 lg:col-span-7 lg:col-start-6 border-t border-ink">
-                {group.items.map(([name, does]) => (
-                  <div key={name} className="grid md:grid-cols-[14rem_1fr] gap-x-6 gap-y-1 py-4 border-b border-rule">
-                    <dt className="font-medium">{name}</dt>
-                    <dd className="text-muted">{does}</dd>
+              <dl className="col-span-12 lg:col-span-8 grid grid-cols-3 gap-x-6">
+                {SHORTCUTS.map(([keys, does]) => (
+                  <div key={keys} className="py-5 border-t border-rule">
+                    <dt className="flex flex-wrap items-center gap-1.5 min-h-9"><Keys text={keys} /></dt>
+                    <dd className="t-small text-muted mt-3">{does}</dd>
                   </div>
                 ))}
               </dl>
             </div>
-          </section>
-        ))}
 
-        <section aria-labelledby="keys" className="rule-top max-md:hidden">
-          <div className="page section grid12 gap-y-8">
-            <div className="col-span-12 lg:col-span-4">
-              <h2 id="keys" className="t-h2">Hands on the keyboard</h2>
-              <p className="t-lead text-muted mt-3">Every editing tool has a key.</p>
+            <div className="grid12 gap-y-5 md:mt-16 md:pt-8 md:border-t md:border-ink">
+              <div className="col-span-4 md:col-span-12 lg:col-span-4">
+                <h2 id="limits" className="t-h3">Not in the studio yet</h2>
+                <p className="t-small text-muted mt-1">It is a studio for recorded audio, and it is new.</p>
+              </div>
+              <ul aria-labelledby="limits" className="col-span-4 md:col-span-12 lg:col-span-8 flex flex-wrap gap-2 content-start">
+                {NOT_YET.map((item) => <li key={item} className="inline-flex items-center min-h-9 px-3 border border-dashed border-rule-strong rounded-[3px] t-small text-muted">{item}</li>)}
+              </ul>
             </div>
-            <dl className="col-span-12 lg:col-span-7 lg:col-start-6 border-t border-ink">
-              {SHORTCUTS.map(([keys, does]) => (
-                <div key={keys} className="grid grid-cols-[14rem_1fr] gap-x-6 py-3 border-b border-rule">
-                  <dt className="font-mono text-[0.875rem]">{keys}</dt>
-                  <dd className="text-muted">{does}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
         </section>
 
-        <section aria-labelledby="limits" className="rule-top">
-          <div className="page section grid12 gap-y-8">
-            <div className="col-span-4 md:col-span-12 lg:col-span-4">
-              <h2 id="limits" className="t-h2">What the studio does not do yet</h2>
-              <p className="t-lead text-muted mt-3">It is a studio for recorded audio. It is new, and some things are still missing.</p>
-            </div>
-            <ul className="col-span-4 md:col-span-12 lg:col-span-7 lg:col-start-6 border-t border-ink">
-              {NOT_YET.map((item) => <li key={item} className="py-4 border-b border-rule">{item}</li>)}
-            </ul>
-          </div>
-        </section>
-
-        <section className="rule-top">
-          <div className="page section">
-            <h2 className="t-h2 max-w-[30rem]">Start a song and open the studio.</h2>
-            <p className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
-              <Link href="/join" className="btn btn-lg">Start a song, free</Link>
-              <Link href="/#how" className="link">See how it works</Link>
-            </p>
-          </div>
-        </section>
+        <Closing />
       </main>
       <PublicFooter />
     </>
