@@ -39,3 +39,12 @@ Three things to know before a public launch:
 - **The site and both services must be served over HTTPS.** Browsers only allow microphone recording on secure pages.
 - **Vocal removal needs a real server.** The Demucs model takes about 450 MB of disk with its libraries and about half the length of a recording to run on a recent laptop processor. It downloads its 80 MB of weights the first time it is used.
 - **The audio clean-up service has no login.** Anyone who knows its address can send it audio. Keep it behind the app server or add a check before a public launch.
+
+## Demo accounts
+
+For checking the product by hand on your own computer.
+
+1. With the server running: `node scripts/demo-accounts.mjs`. It makes three musicians (Asha, Bharat, Dev) with a song in progress, a post, a request waiting, a published song with credits, a message and a comment. Running it again changes nothing.
+2. Put `NEXT_PUBLIC_DEMO=1` in `.env.local` and build again. The sign-in page then lists the three accounts with a button for each.
+
+Password for all three: `demo-song-1`. Do not run the script or set the flag on a live site.

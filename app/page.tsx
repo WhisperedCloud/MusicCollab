@@ -26,17 +26,18 @@ const HALVES: { id: string; side: string; title: string; lead: string; rows: [st
       ["Mix", "A channel for every track: tone, compressor, reverb, echo, fades"],
       ["Clean up", "Reduce noise, and remove vocals with a trained model"],
       ["Together", "Live changes, saved chat and comments on the timeline"],
-      ["Finish", "Download the mix, or publish it to the community"],
+      ["Finish", "Download the mix, or publish it with every musician credited"],
     ],
     href: "/tools", link: "See every tool and try the mixer",
   },
 ];
 const PROMISES = [
-  ["Your project is members only", "Only people you accept can open or change it."],
-  ["Free to start", "Start songs, join songs and publish on the Free plan."],
-  ["Nothing to install", "The studio runs in your browser."],
+  ["Free to start", "Starting a song, joining one and publishing cost nothing. No card is asked for."],
+  ["Private until you publish", "Only the people you accept can open your song or change it."],
+  ["Nothing to install", "Record, edit and mix in your browser, on the computer you already have."],
 ];
-const NOT_YET = ["Credits for every musician on a published song", "Email notifications", "Password reset", "Song and profile pages you can open without an account", "Invite links", "Earlier versions of a song", "Paid plans"];
+// The gap between the parts that exist and the one that does not
+const STOPS: [string, string][] = [["The guitar is recorded.", "Recorded"], ["The words are written.", "Written"], ["The singer does not exist yet.", "Open"]];
 const QUESTIONS = [
   ["Do I need a finished song?", "No. Upload what you have, even one part."],
   ["Do I need to install anything?", "No. Recording and editing happen in your browser."],
@@ -44,6 +45,8 @@ const QUESTIONS = [
   ["Who can hear my unfinished song?", "The members of the project. You choose them."],
   ["I do not write songs. Can I join?", "Yes. Add your skills and samples to your profile, then ask to join a song that needs you."],
   ["What can I record with?", "Your microphone, or upload audio you recorded elsewhere."],
+  ["Is CollabMusic new?", "Yes. You would be among its first musicians, so the community is small for now and the product is still being built."],
+  ["What is not built yet?", "Email notifications, password reset, song and profile pages you can open without an account, invite links, earlier versions of a song, and paid plans."],
   ["Is it a real studio or a simple recorder?", "It has a mixer channel for every track, editing with undo, a click and a tuner. It works with recorded audio; it has no virtual instruments yet."],
 ];
 
@@ -68,12 +71,22 @@ export default function HomePage() {
         </section>
 
         <section className="rule-top">
-          <div className="page section grid12 gap-y-6">
-            <h2 className="mono text-muted col-span-4 md:col-span-3 md:pt-3">Why this exists</h2>
-            <div className="col-span-4 md:col-span-9">
-              <p className="serif t-h2 max-w-[44rem]">Most songs stop in the same place. The guitar is recorded. The words are written. The singer, or the drummer, <span className="open">does not exist yet.</span></p>
-              <p className="t-lead text-muted mt-8 max-w-[34rem]">CollabMusic is for singers, players, songwriters and producers who do not have a band near them.</p>
-            </div>
+          <div className="page section">
+            <p className="mono text-muted">Why this exists</p>
+            <h2 className="t-h2 mt-5 max-w-[34rem]">Most songs stop in the same place.</h2>
+            <ol className="mt-10 md:mt-14 border-t border-ink">
+              {STOPS.map(([line, state], i) => {
+                const open = i === STOPS.length - 1;
+                return (
+                  <li key={line} className={`grid12 items-baseline gap-y-1 py-6 md:py-7 border-b ${open ? "border-dashed !border-record text-record" : "border-rule"}`}>
+                    <span className={`mono num col-span-4 md:col-span-1 ${open ? "" : "text-muted"}`}>{String(i + 1).padStart(2, "0")}</span>
+                    <span className="t-h3 col-span-3 md:col-span-9">{line}</span>
+                    <span className={`mono col-span-1 md:col-span-2 justify-self-end ${open ? "" : "text-muted"}`}>{state}</span>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="t-lead text-muted mt-10 max-w-[34rem]">CollabMusic is for singers, players, songwriters and producers who do not have a band near them. It helps you find that person, then gives you both a studio.</p>
           </div>
         </section>
 
@@ -86,28 +99,27 @@ export default function HomePage() {
 
         <section id="included" className="rule-top">
           <div className="page section">
-            <div className="grid12 gap-y-4 items-end">
-              <h2 className="t-h2 col-span-4 md:col-span-8 lg:col-span-7">A community to find people. A studio to finish with them.</h2>
-              <p className="text-muted col-span-4 md:col-span-12 lg:col-span-4 lg:col-start-9">Two halves of one job. Everything on both sheets is in the product today.</p>
-            </div>
-            <div className="grid12 gap-y-8 mt-10 md:mt-14">
-              {HALVES.map((half) => (
-                <section key={half.id} aria-labelledby={`half-${half.id}`} className="sheet col-span-4 md:col-span-12 lg:col-span-6 flex flex-col">
+            <h2 className="t-h2 max-w-[40rem]">A community to find people. A studio to finish with them.</h2>
+            <p className="t-lead text-muted mt-6 max-w-[34rem]">Two halves of one job. Everything on both sheets is in the product today.</p>
+            {/* Both sheets share one set of rows, so line 03 on one sits level with line 03 on the other */}
+            <div className="grid lg:grid-cols-2 lg:gap-x-6 mt-10 md:mt-14">
+              {HALVES.map((half, h) => (
+                <section key={half.id} aria-labelledby={`half-${half.id}`} className={`sheet grid grid-rows-subgrid row-span-9 gap-y-0 ${h ? "max-lg:mt-8" : ""}`}>
                   <div className="flex items-baseline justify-between gap-4 px-5 md:px-7 py-4 border-b border-ink">
                     <h3 id={`half-${half.id}`} className="t-h3">{half.title}</h3>
                     <p className="mono text-muted shrink-0">{half.side}</p>
                   </div>
                   <p className="px-5 md:px-7 py-4 text-muted border-b border-rule">{half.lead}</p>
-                  <dl>
+                  <dl className="contents">
                     {half.rows.map(([name, does], i) => (
-                      <div key={name} className="grid grid-cols-[1.75rem_1fr] sm:grid-cols-[1.75rem_6.5rem_1fr] gap-x-3 gap-y-0.5 items-baseline px-5 md:px-7 py-3.5 border-b border-rule">
+                      <div key={name} className="grid grid-cols-[1.75rem_1fr] sm:grid-cols-[1.75rem_6.5rem_1fr] gap-x-3 gap-y-0.5 items-baseline content-start px-5 md:px-7 py-3.5 border-b border-rule">
                         <span aria-hidden className="mono num text-muted">{String(i + 1).padStart(2, "0")}</span>
                         <dt className="font-medium">{name}</dt>
                         <dd className="text-muted max-sm:col-start-2">{does}</dd>
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-auto px-5 md:px-7 py-5"><Link href={half.href} className="link">{half.link}</Link></p>
+                  <p className="px-5 md:px-7 py-5"><Link href={half.href} className="link">{half.link}</Link></p>
                 </section>
               ))}
             </div>
@@ -116,7 +128,7 @@ export default function HomePage() {
 
         <section className="rule-top">
           <div className="page section">
-            <h2 className="t-h2">Three things we can promise today</h2>
+            <h2 className="t-h2">Three things you can count on</h2>
             <ol className="mt-10 md:mt-14 border-t border-ink">
               {PROMISES.map(([title, text], i) => (
                 <li key={title} className="grid12 items-baseline gap-y-1 py-6 md:py-7 border-b border-rule">
@@ -130,20 +142,6 @@ export default function HomePage() {
         </section>
 
         {/* When there are real musicians to quote, their words go here as one more ruled section. Nothing else needs to change. */}
-
-        <section className="rule-top">
-          <div className="page section grid12 gap-y-10">
-            <div className="col-span-4 md:col-span-12 lg:col-span-5">
-              <h2 className="t-h2">CollabMusic is new</h2>
-              <p className="t-lead text-muted mt-6 max-w-[28rem]">You would be among its first musicians. That means a small community for now, and a product that is still being built.</p>
-            </div>
-            <div className="col-span-4 md:col-span-12 lg:col-span-6 lg:col-start-7">
-              <h3 className="mono text-muted pb-3 border-b border-ink">Not here yet</h3>
-              <ul>{NOT_YET.map((item) => <li key={item} className="py-3 border-b border-rule">{item}</li>)}</ul>
-              <p className="t-small text-muted mt-4">We will update this list as each one arrives.</p>
-            </div>
-          </div>
-        </section>
 
         <section className="rule-top">
           <div className="page section grid12 gap-y-8">

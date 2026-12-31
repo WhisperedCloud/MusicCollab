@@ -125,6 +125,7 @@ model Profile {
   samples          ProfileSample[]
   notifications    Notification[] @relation("NotificationRecipient")
   notificationsBy  Notification[] @relation("NotificationActor")
+  credits          SongCredit[]
 }
 
 model CollabPost {
@@ -171,8 +172,23 @@ model Song {
   author   Profile       @relation(fields: [authorId], references: [userId], onDelete: Cascade)
   likes    SongLike[]
   comments SongComment[]
+  credits  SongCredit[]
 
   @@index([createdAt])
+}
+
+// One musician's part in a published song: who, and what they did
+model SongCredit {
+  songId   String
+  userId   String
+  role     String @default("")
+  position Int    @default(0)
+
+  song Song    @relation(fields: [songId], references: [id], onDelete: Cascade)
+  user Profile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([songId, userId])
+  @@index([userId])
 }
 
 model SongLike {
@@ -259,6 +275,7 @@ enum NotificationType {
   SONG_LIKE
   SONG_COMMENT
   FOLLOW
+  SONG_CREDIT
 }
 
 // userId is the person told, actorId the person who did it. The post, song and project

@@ -63,7 +63,7 @@ const TOOLS: { name: string; lead: string; items: [string, string][] }[] = [
     name: "Finish", lead: "Take the song out of the studio.",
     items: [
       ["Download the mix", "A WAV file of the song exactly as the mixer plays it."],
-      ["Publish", "Add the finished song to the community for every member to hear."],
+      ["Publish", "Add the finished song to the community, with a credit for every musician who played on it."],
     ],
   },
 ];

@@ -30,6 +30,7 @@ const hiddenIds = async (userId: string) => {
 
 const songView = (userId: string) => ({
   author: person,
+  credits: { select: { role: true, user: person }, orderBy: { position: 'asc' as const } },
   likes: { where: { userId }, select: { userId: true } },
   _count: { select: { likes: true, comments: true } }
 });
@@ -179,7 +180,7 @@ router.get('/people/:userId', async (req, res) => {
   const { userId } = req.params;
   // Someone who blocked me looks the same as someone who doesn't exist
   if (await prisma.block.findFirst({ where: { blockerId: userId, blockedId: me } })) return fail(res, 404, 'Person not found');
-  const [profile, blocked, follow] = await Promise.all([
+  const [profile, playedOn, blocked, follow] = await Promise.all([
     prisma.profile.findUnique({
       where: { userId },
       include: {
@@ -188,10 +189,18 @@ router.get('/people/:userId', async (req, res) => {
         _count: { select: { followers: true, following: true } }
       }
     }),
+    // Songs someone else published that this person is credited on
+    prisma.song.findMany({
+      where: { credits: { some: { userId } }, authorId: { not: userId, notIn: await hiddenIds(me) } },
+      include: songView(me),
+      orderBy: { createdAt: 'desc' },
+      take: PAGE_SIZE
+    }),
     prisma.block.findFirst({ where: { blockerId: me, blockedId: userId } }),
     prisma.follow.findFirst({ where: { followerId: me, followingId: userId } })
   ]);
-  res.json({ ...profile, isBlocked: !!blocked, isFollowing: !!follow });
+  if (!profile) return fail(res, 404, 'Person not found');
+  res.json({ ...profile, playedOn, isBlocked: !!blocked, isFollowing: !!follow });
 });
 
 router.put('/people/:userId/follow', async (req, res) => {
@@ -423,23 +432,60 @@ router.get('/songs', async (req, res) => {
   }));
 });
 
+// The credits sent with a song: who played on it and what they did. Only members of the song's project
+// can be credited, so nobody can put a stranger's name on a song. People with no profile, and people on
+// either side of a block, are left out.
+const creditsFor = async (me: string, projectId: unknown, raw: unknown) => {
+  if (typeof projectId !== 'string' || typeof raw !== 'string') return [];
+  let list: unknown;
+  try { list = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(list) || list.length > 30) return null;
+  const project = await prisma.project.findFirst({
+    where: { id: projectId, OR: [{ ownerId: me }, { members: { some: { userId: me } } }] },
+    select: { ownerId: true, members: { select: { userId: true } } }
+  });
+  if (!project) return null;
+  const members = new Set([project.ownerId, ...project.members.map((m) => m.userId)]);
+  const hidden = await hiddenIds(me);
+  const wanted = new Map<string, string>();
+  for (const entry of list) {
+    if (typeof entry !== 'object' || entry === null) return null;
+    const { userId, role } = entry as { userId?: unknown; role?: unknown };
+    if (typeof userId !== 'string' || !members.has(userId)) return null;
+    if (!hidden.includes(userId)) wanted.set(userId, text(role, 40));
+  }
+  const withProfile = await prisma.profile.findMany({ where: { userId: { in: [...wanted.keys()] } }, select: { userId: true } });
+  const known = new Set(withProfile.map((p) => p.userId));
+  return [...wanted].filter(([userId]) => known.has(userId)).map(([userId, role], position) => ({ userId, role, position }));
+};
+
 router.post('/songs', upload.single('file'), async (req, res) => {
   if (!req.file) return fail(res, 400, 'Choose an audio file (WAV, MP3, M4A, AAC, OGG, FLAC or WEBM)');
   try {
+    const me = myId(res);
     const title = text(req.body.title, 100);
     if (!title) {
       await fs.promises.unlink(req.file.path);
       return fail(res, 400, 'Please enter a title');
     }
-    res.json(await prisma.song.create({
+    const credits = await creditsFor(me, req.body.projectId, req.body.credits);
+    if (!credits) {
+      await fs.promises.unlink(req.file.path);
+      return fail(res, 400, 'Only members of this song can be credited');
+    }
+    const song = await prisma.song.create({
       data: {
-        authorId: myId(res),
+        authorId: me,
         title,
         description: text(req.body.description, 1000),
         genre: text(req.body.genre, 30) || null,
-        url: `/uploads/${req.file.filename}`
-      }
-    }));
+        url: `/uploads/${req.file.filename}`,
+        credits: { create: credits }
+      },
+      include: songView(me)
+    });
+    for (const credit of credits) await notify(res, credit.userId, 'SONG_CREDIT', { songId: song.id });
+    res.json(song);
   } catch (error) {
     await fs.promises.rm(req.file.path, { force: true });
     throw error;
@@ -451,6 +497,12 @@ router.delete('/songs/:songId', async (req, res) => {
   if (!song) return fail(res, 403, 'You can only delete your own songs');
   await prisma.song.delete({ where: { id: song.id } });
   await fs.promises.rm(path.join(uploadDir, path.basename(song.url)), { force: true });
+  res.json({ success: true });
+});
+
+// A credited musician can take their own name off a song
+router.delete('/songs/:songId/credits/me', async (req, res) => {
+  await prisma.songCredit.deleteMany({ where: { songId: req.params.songId, userId: myId(res) } });
   res.json({ success: true });
 });
 

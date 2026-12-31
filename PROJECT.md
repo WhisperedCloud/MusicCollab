@@ -60,7 +60,7 @@ The studio is half of the product. Finding the musician is one half; the tools t
 ### Still to do
 - **Audition on the real song:** let a musician record a short try over the actual song before the owner chooses.
 - **Matching:** suggest musicians for a post from their skills and genres.
-- **Credits and splits:** record who did what on each song, and agree shares.
+- **Splits:** agree shares of a song. (Credits are built: the publisher names each member and what they did.)
 - **Invite links:** invite someone to a song by link.
 - **Versions:** keep earlier versions of a song.
 - **Public pages:** song and profile pages that can be opened without an account.

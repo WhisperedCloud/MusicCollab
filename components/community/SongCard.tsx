@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Heart, Pause, Play, Trash2 } from "lucide-react";
 import { Cover, ErrorNote, Loading, PersonLink } from "@/components/ui";
 import { apiJson } from "@/lib/api";
@@ -127,6 +128,7 @@ export function SongCard({ song, onChanged }: { song: Song; onChanged: () => voi
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const mine = song.author.userId === user?.id;
+  const credited = !mine && song.credits.some((credit) => credit.user.userId === user?.id);
 
   const like = async () => {
     const next = !liked;
@@ -155,6 +157,18 @@ export function SongCard({ song, onChanged }: { song: Song; onChanged: () => voi
     }
   };
 
+  const uncredit = async () => {
+    setBusy("credit");
+    setError("");
+    try {
+      await apiJson(`/community/songs/${song.id}/credits/me`, "DELETE");
+      onChanged();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy("");
+    }
+  };
+
   return (
     <article className="py-5 border-b border-rule">
       <div className="flex items-start gap-4">
@@ -174,6 +188,19 @@ export function SongCard({ song, onChanged }: { song: Song; onChanged: () => voi
       <div className="mt-3 sm:mt-1 sm:ml-20">
         <PersonLink person={song.author} detail={song.author.instruments.join(", ") || undefined} />
         {song.description && <p className="mt-3 whitespace-pre-line break-words max-w-[38rem]">{song.description}</p>}
+        {song.credits.length > 0 && (
+          <div className="mt-4 max-w-[38rem]">
+            <h3 className="mono text-muted">Credits</h3>
+            <ul className="mt-1 border-t border-rule">
+              {song.credits.map((credit) => (
+                <li key={credit.user.userId} className="flex items-baseline justify-between gap-4 py-2 border-b border-rule">
+                  <Link href={`/community/people/${credit.user.userId}`} className="font-medium hover:underline underline-offset-4 break-words min-w-0">{credit.user.displayName}</Link>
+                  <span className="mono text-muted text-right break-words min-w-0">{credit.role || "Musician"}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="mt-3 -ml-2 flex flex-wrap items-center gap-x-2 gap-y-1">
           <button type="button" className="inline-flex items-center gap-2 min-h-11 px-2 rounded-[3px] hover:bg-ink/5 disabled:opacity-40" aria-pressed={liked} aria-label={`${liked ? "Unlike" : "Like"} ${song.title}. Likes: ${likes}`} disabled={busy === "like"} onClick={like}>
@@ -184,6 +211,7 @@ export function SongCard({ song, onChanged }: { song: Song; onChanged: () => voi
             <span className="link">{open ? "Hide comments" : "Comments"}</span>
             <span className="num">{comments}</span>
           </button>
+          {credited && <span className="ml-auto pl-2"><Confirm label="Remove my credit" question="Take your name off this song?" yes="Remove" busy={busy === "credit"} onConfirm={uncredit} /></span>}
           {mine && <span className="ml-auto pl-2"><Confirm label="Delete song" question="Delete this song for everyone?" yes="Delete" busy={busy === "delete"} onConfirm={remove} /></span>}
         </div>
         {error && <p role="alert" className="error">{error}</p>}

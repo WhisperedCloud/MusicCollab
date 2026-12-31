@@ -419,7 +419,7 @@ export default function Studio({ id }: { id: string }) {
       <SongDialog open={settingsOpen} song={{ title, bpm, timeSignature }} onSave={project.updateProject} onClose={() => setSettingsOpen(false)} />
       <TunerDialog open={tunerOpen} onClose={() => setTunerOpen(false)} />
       <MembersDialog open={membersOpen} members={project.members} ownerId={ownerId} me={user.id} nameOf={project.nameOf} onInvite={project.invite} onClose={() => setMembersOpen(false)} />
-      <PublishDialog open={publishOpen} songTitle={title} mix={mix} onClose={() => setPublishOpen(false)} />
+      <PublishDialog open={publishOpen} projectId={project.project.id} members={project.members} me={user.id} songTitle={title} mix={mix} onClose={() => setPublishOpen(false)} />
     </div>
   );
 }

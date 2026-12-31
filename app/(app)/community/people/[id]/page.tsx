@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 interface PersonPage extends Profile {
   samples: ProfileSample[];
   songs: Song[];
+  playedOn: Song[];
   _count: { followers: number; following: number };
   isBlocked: boolean;
   isFollowing: boolean;
@@ -140,6 +141,13 @@ export default function PersonPageView() {
               ? <div className="mt-5"><Empty title="No published songs yet." /></div>
               : <ul>{data.songs.map((song) => <li key={song.id} className="rise"><SongCard song={song} onChanged={reload} /></li>)}</ul>}
           </section>
+          {data.playedOn.length > 0 && (
+            <section aria-label="Played on">
+              <SectionHead title="Played on" />
+              <p className="text-muted mt-2">Songs other people published, with {isMe ? "you" : data.displayName} in the credits.</p>
+              <ul>{data.playedOn.map((song) => <li key={song.id} className="rise"><SongCard song={song} onChanged={reload} /></li>)}</ul>
+            </section>
+          )}
         </div>
       </div>
     </>

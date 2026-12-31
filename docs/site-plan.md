@@ -342,3 +342,13 @@ The product is two halves: finding the musician, and the tools to record, edit a
 - Deleting a track cannot be undone.
 - The clean-up service has no login.
 - Uploaded audio is kept on the server's own disk.
+
+## Round 3
+
+- **Credits are built.** The publisher names each member of the song and what they did. Only members can be credited. Each is told, the song shows under "Played on" on their page, and they can remove their own credit. The home page says so; "credits" left the not-built list.
+- **Sign-in and join pages:** the form on a sheet on the left, and on the right the track sheet it fills in. Line 01 is the person: open, then recording, then ready.
+- **Why this exists:** three ruled lines (recorded, written, open) in place of one large paragraph.
+- **What is included:** both sheets share one set of rows, so the lines sit level. Heading, then lead, like every other section.
+- **Three things you can count on:** Free first, then privacy, then nothing to install.
+- **"CollabMusic is new":** the long not-built list left the page. It is now two answers in Questions.
+- **Demo accounts:** `scripts/demo-accounts.mjs` and `NEXT_PUBLIC_DEMO=1`, for local checking only.

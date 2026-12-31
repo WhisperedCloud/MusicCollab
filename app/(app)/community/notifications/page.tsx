@@ -24,6 +24,8 @@ function describe(n: Notification): { text: string; href: string; action: string
       return { text: `liked your song ${song}.`, href: "/community/songs", action: "See published songs" };
     case "SONG_COMMENT":
       return { text: `commented on your song ${song}.`, href: "/community/songs", action: "Read the comments" };
+    case "SONG_CREDIT":
+      return { text: `credited you on the song ${song}.`, href: "/community/songs", action: "See published songs" };
     case "FOLLOW":
       return { text: "now follows you.", href: `/community/people/${n.actor.userId}`, action: "See their profile" };
   }
@@ -67,7 +69,7 @@ export default function NotificationsPage() {
 
   return (
     <>
-      <PageHead title="Notifications" lead="Requests, likes, comments and new followers." />
+      <PageHead title="Notifications" lead="Requests, likes, comments, credits and new followers." />
       {loading ? <Loading /> : error ? <ErrorNote message={error} retry={reload} /> : data && data.items.length > 0 ? (
         <ul>{data.items.map((notification, i) => <NotificationRow key={notification.id} notification={notification} index={i} />)}</ul>
       ) : (

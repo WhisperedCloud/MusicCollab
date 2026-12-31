@@ -25,6 +25,12 @@ export interface Profile extends Person {
   samples?: ProfileSample[];
 }
 
+// One musician's part in a published song
+export interface SongCredit {
+  role: string;
+  user: Person;
+}
+
 export interface Song {
   id: string;
   title: string;
@@ -33,6 +39,7 @@ export interface Song {
   url: string;
   createdAt: string;
   author: Person;
+  credits: SongCredit[];
   likes: { userId: string }[];
   _count: { likes: number; comments: number };
 }
@@ -71,7 +78,7 @@ export interface ProfileSample {
 }
 
 export type NotificationType =
-  | "JOIN_REQUEST" | "REQUEST_ACCEPTED" | "REQUEST_DECLINED" | "SONG_LIKE" | "SONG_COMMENT" | "FOLLOW";
+  | "JOIN_REQUEST" | "REQUEST_ACCEPTED" | "REQUEST_DECLINED" | "SONG_LIKE" | "SONG_COMMENT" | "FOLLOW" | "SONG_CREDIT";
 
 export interface Notification {
   id: string;
