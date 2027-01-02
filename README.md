@@ -29,7 +29,7 @@ npm install && npm run dev
 
 Nothing in the code is tied to one computer. Each part reads its addresses from the environment.
 
-1. **App server:** set `DATABASE_URL`, `JWT_SECRET`, `PORT` and `ALLOWED_ORIGINS` (the site's address). See `server/.env.example`.
+1. **App server:** set `DATABASE_URL`, `JWT_SECRET`, `PORT`, `ALLOWED_ORIGINS` (the site's address) and `TRUST_PROXY=1`. See `server/.env.example`.
 2. **Audio clean-up:** set `PORT` and `ALLOWED_ORIGINS`. See `ai-service/.env.example`.
 3. **Site:** set `NEXT_PUBLIC_SERVER_URL` and `NEXT_PUBLIC_AUDIO_URL` to the public addresses of the two services, then build. See `.env.example`.
 

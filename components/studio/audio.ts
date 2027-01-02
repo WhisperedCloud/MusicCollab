@@ -12,8 +12,9 @@ export const PUBLISH_LIMIT = 100 * 1024 * 1024;
 export type CleanUpTask = "vocal_removal" | "noise_cleaning" | "hum_removal" | "speed" | "pitch";
 
 // Downloads an audio file and decodes it. An offline context can decode before the visitor has clicked anything.
-export async function decode(url: string): Promise<AudioBuffer> {
-  const response = await fetch(url);
+// `token` is the login, which the server asks for before it sends a track of a song in progress.
+export async function decode(url: string, token?: string | null): Promise<AudioBuffer> {
+  const response = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
   if (!response.ok) throw new Error("This audio could not be loaded.");
   return new OfflineAudioContext(2, 1, RATE).decodeAudioData(await response.arrayBuffer());
 }

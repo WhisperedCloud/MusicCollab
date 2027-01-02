@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { SERVER_URL } from "@/lib/api";
+import { SERVER_URL, getToken } from "@/lib/api";
 import { audibleIn, createBus, createStrip, decode, peaksOf, scheduleFades, scheduleVolume, type Bus, type Strip } from "@/components/studio/audio";
 import { clipSpan, laneOf, songLength, type AudioMap, type Grid, type Loop, type Track } from "@/components/studio/types";
 
@@ -298,7 +298,7 @@ export function useStudioAudio(tracks: Track[], grid: Grid) {
     for (const { url } of tracks) {
       if (asked.current.has(url)) continue;
       asked.current.add(url);
-      decode(`${SERVER_URL}${url}`).then(
+      decode(`${SERVER_URL}${url}`, getToken()).then(
         (buffer) => {
           engine.setBuffer(url, buffer);
           setAudio((all) => ({ ...all, [url]: { status: "ready", duration: buffer.duration, peaks: peaksOf(buffer) } }));

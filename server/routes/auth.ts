@@ -2,15 +2,30 @@ import express from 'express';
 import bcrypt from 'bcrypt';
 import { prisma } from '../prisma/client';
 import crypto from 'crypto';
-import { signToken } from '../middleware/auth';
+import { currentUser, requireAuth, signToken } from '../middleware/auth';
+import { limiter } from '../limit';
 import { sendMail } from '../mail';
 
 const router = express.Router();
 
+// Password guessing is slowed down twice: by the address it comes from, and by the account it aims at.
+// Only wrong passwords count against an account, and a right one clears its count.
+const MINUTES = 15 * 60 * 1000;
+const loginsFrom = limiter(30, MINUTES);
+const wrongFor = limiter(8, MINUTES);
+const joinsFrom = limiter(20, 60 * 60 * 1000);
+const SLOW_DOWN = `Too many attempts. Try again in ${loginsFrom.minutes} minutes.`;
+// A hash to compare against when there is no such account, so that the answer takes as long either way
+const NOBODY = bcrypt.hashSync('no such account', 10);
+
 router.post('/register', async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ error: 'Missing fields' });
+    const { email, password } = req.body ?? {};
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) return res.status(400).json({ error: 'Missing fields' });
+    if (email.length > 254 || password.length > 200) return res.status(400).json({ error: 'That email or password is too long' });
+    const from = req.ip ?? '';
+    if (joinsFrom.full(from)) return res.status(429).json({ error: 'Too many new accounts from this address. Try again in an hour.' });
+    joinsFrom.count(from);
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) return res.status(400).json({ error: 'User already exists' });
@@ -22,27 +37,40 @@ router.post('/register', async (req, res) => {
 
     const token = signToken(user);
     res.json({ token, user: { id: user.id, email: user.email, plan: user.plan } });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error) {
+    console.error('Joining failed:', error);
+    res.status(500).json({ error: 'Something went wrong' });
   }
 });
 
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ error: 'Missing fields' });
+    const { email, password } = req.body ?? {};
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) return res.status(400).json({ error: 'Missing fields' });
+    const from = req.ip ?? '';
+    const account = email.trim().toLowerCase().slice(0, 254);
+    if (loginsFrom.full(from) || wrongFor.full(account)) return res.status(429).json({ error: SLOW_DOWN });
+    loginsFrom.count(from);
 
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) return res.status(400).json({ error: 'Invalid credentials' });
-
-    const valid = await bcrypt.compare(password, user.password);
-    if (!valid) return res.status(400).json({ error: 'Invalid credentials' });
+    const valid = await bcrypt.compare(password.slice(0, 200), user?.password ?? NOBODY);
+    if (!user || !valid) {
+      wrongFor.count(account);
+      return res.status(400).json({ error: 'Invalid credentials' });
+    }
+    wrongFor.clear(account);
 
     const token = signToken(user);
     res.json({ token, user: { id: user.id, email: user.email, plan: user.plan } });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error) {
+    console.error('Signing in failed:', error);
+    res.status(500).json({ error: 'Something went wrong' });
   }
+});
+
+// Swaps a login that is still good for a fresh one. The site asks once a day, so a login in use does not run out.
+router.post('/refresh', requireAuth, async (req, res) => {
+  res.json({ token: signToken(currentUser(res)) });
 });
 
 // Password reset. The link is sent by email and never shown in a response,

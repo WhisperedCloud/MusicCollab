@@ -14,16 +14,21 @@ if (!JWT_SECRET) {
   throw new Error('JWT_SECRET is not set. Add it to server/.env before starting the server.');
 }
 
+// A login lasts two weeks. The site swaps it for a fresh one while it is in use (see /api/auth/refresh),
+// so only a login that has not been used for two weeks runs out.
+export const LOGIN_LASTS = '14d';
 export const signToken = (user: AuthUser) =>
-  jwt.sign({ id: user.id, email: user.email }, JWT_SECRET);
+  jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: LOGIN_LASTS });
 
-// A login is good when its signature is right, its account still exists,
+// A login is good when its signature is right, it has not run out, its account still exists,
 // and it was made after the password was last reset.
 export const verifyToken = async (token: unknown): Promise<AuthUser | null> => {
   if (typeof token !== 'string') return null;
   try {
     const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (typeof payload === 'string' || typeof payload.id !== 'string') return null;
+    // Logins made before they had an end date are no longer accepted
+    if (typeof payload.exp !== 'number') return null;
     const account = await prisma.user.findUnique({ where: { id: payload.id }, select: { passwordChangedAt: true } });
     if (!account) return null;
     // Token times are whole seconds, so the reset time is rounded down to match

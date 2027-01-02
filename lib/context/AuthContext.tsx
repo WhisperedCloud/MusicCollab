@@ -1,7 +1,10 @@
 "use client";
 
-import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { apiJson } from "@/lib/api";
+
+const DAY = 24 * 60 * 60 * 1000;
 
 export interface User {
   id: string;
@@ -35,12 +38,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loading = useSyncExternalStore(subscribe, () => false, () => true);
   const user = useMemo<User | null>(() => (stored ? JSON.parse(stored) : null), [stored]);
 
+  // A login runs out two weeks after it was made. Once a day, a login in use is swapped for a fresh one,
+  // so only someone who stays away for two weeks has to sign in again.
+  useEffect(() => {
+    if (!user) return;
+    const last = Number(localStorage.getItem("collabmusic_fresh") || 0);
+    if (Date.now() - last < DAY) return;
+    localStorage.setItem("collabmusic_fresh", String(Date.now()));
+    apiJson<{ token: string }>("/auth/refresh", "POST").then(({ token }) => {
+      if (localStorage.getItem("collabmusic_token")) localStorage.setItem("collabmusic_token", token);
+    }, () => {});
+  }, [user]);
+
   const value = useMemo<AuthContextType>(() => ({
     user,
     loading,
     login: (token, userData) => {
       localStorage.setItem("collabmusic_token", token);
       localStorage.setItem("collabmusic_user", JSON.stringify(userData));
+      localStorage.setItem("collabmusic_fresh", String(Date.now()));
       changed();
     },
     logout: () => {

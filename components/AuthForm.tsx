@@ -43,7 +43,8 @@ export function AuthForm({ mode }: { mode: "join" | "login" }) {
     try {
       const response = await fetch(`${API_URL}/auth/${create ? "register" : "login"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: address, password: secret }) });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(PLAIN[data?.error] ?? "Something went wrong. Try again.");
+      // A "slow down" answer is already in plain words, and says how long to wait
+      if (!response.ok) throw new Error(response.status === 429 && typeof data?.error === "string" ? data.error : PLAIN[data?.error] ?? "Something went wrong. Try again.");
       login(data.token, data.user);
       router.push(create ? "/community/profile" : "/community");
     } catch (error) {

@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import express from 'express';
 import multer from 'multer';
 import path from 'path';
@@ -37,7 +38,8 @@ const storage = multer.diskStorage({
     cb(null, uploadDir); 
   },
   filename: (req, file, cb) => {
-    cb(null, `${Date.now()}-${file.originalname}`);
+    // A random name, so that a file's address cannot be guessed from its upload time and name
+    cb(null, `track-${randomUUID()}${path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, '').slice(0, 8)}`);
   }
 });
 const upload = multer({ storage });

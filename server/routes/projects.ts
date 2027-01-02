@@ -4,8 +4,9 @@ import { canAccessProject, currentUser, requireAuth } from '../middleware/auth';
 
 const router = express.Router();
 
-// Only these user fields may leave the server (never the password hash)
-const publicUser = { select: { id: true, email: true } };
+// Only these user fields may leave the server: never the password hash, and never the email address.
+// The site shows members by their profile name.
+const publicUser = { select: { id: true } };
 
 router.use(requireAuth);
 
@@ -30,7 +31,7 @@ router.get('/', async (req, res) => {
           { members: { some: { userId: userId } } }
         ]
       },
-      include: { owner: { select: { email: true } } }
+      include: { owner: { select: { id: true } } }
     });
     res.json(projects);
   } catch (error) {
@@ -172,7 +173,7 @@ router.post('/:id/invite', async (req, res) => {
         userId: userToInvite.id,
         role: "collaborator"
       },
-      include: { user: { select: { email: true } } }
+      include: { user: { select: { id: true } } }
     });
     res.json(member);
   } catch (error) {

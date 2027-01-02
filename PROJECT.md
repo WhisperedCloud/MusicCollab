@@ -71,9 +71,12 @@ The studio is half of the product. Finding the musician is one half; the tools t
 - **Password reset.**
 
 ### Safety work before real users
-- Logins should expire.
-- Limit repeated login attempts.
-- Audio files should not open for anyone who has the exact link.
-- Members should not see each other's email addresses.
+Done:
+- **Logins expire.** A login lasts two weeks. The site swaps a login in use for a fresh one once a day, so only someone who stays away for two weeks signs in again.
+- **Repeated login attempts are limited.** Eight wrong passwords for one account, or thirty tries from one address, in fifteen minutes; new accounts are limited to twenty an hour from one address. Counted in memory, so a restart clears it.
+- **Audio files are not open to anyone who has the link.** A track of a song in progress is sent only to the owner and members of that song, and new files get random names. A published song and a profile sample stay open, because they are there to be heard.
+- **Members do not see each other's email addresses.** The server no longer sends them; members are shown by profile name.
+
+Still to do:
 - Deleting a project should also delete its audio.
 - Remove the demo login.

@@ -8,12 +8,15 @@ import projectRoutes from './routes/projects';
 import uploadRoutes from './routes/uploads';
 import communityRoutes from './routes/community';
 import publicRoutes from './routes/public';
-import path from 'path';
+import fileRoutes from './routes/files';
 import { canAccessProject, verifyToken } from './middleware/auth';
 
 dotenv.config();
 
 const app = express();
+// Behind a host's proxy, the visitor's address is in a header. Set TRUST_PROXY=1 there, so that limits count
+// each visitor and not the proxy. Leave it unset on a laptop.
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
 const server = http.createServer(app);
 // The addresses the site is served from, separated by commas. Every address is allowed when this is not set,
 // which is right for a laptop and wrong for a public server.
@@ -30,7 +33,7 @@ const io = new Server(server, {
 app.use(cors({ origin }));
 app.use(express.json());
 
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+app.use('/uploads', fileRoutes);
 
 // Main Routes
 app.use('/api/auth', authRoutes);
